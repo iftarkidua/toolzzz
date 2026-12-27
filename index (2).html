@@ -1,0 +1,2185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PinPulse Studio — Pinterest Bulk Scheduler, ArtKit & WebDrop</title>
+<style>
+  :root {
+    --bg: #f6f8fb;
+    --surface: #ffffff;
+    --surface-2: #eef2f7;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #475569;
+    --primary: #4f46e5;
+    --primary-ink: #ffffff;
+    --primary-soft: #e0e7ff;
+    --accent: #059669;
+    --accent-soft: #d1fae5;
+    --warn: #b45309;
+    --warn-soft: #fef3c7;
+    --danger: #dc2626;
+    --danger-soft: #fee2e2;
+    --radius: 16px;
+    --shadow: 0 2px 14px rgba(15, 23, 42, 0.06);
+  }
+  [data-theme="dark"] {
+    --bg: #0b0f17;
+    --surface: #131a26;
+    --surface-2: #1c2536;
+    --border: #2a3446;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --primary: #818cf8;
+    --primary-ink: #1e1b4b;
+    --primary-soft: #2e2a6e;
+    --accent: #34d399;
+    --accent-soft: #064e3b;
+    --warn: #fbbf24;
+    --warn-soft: #3a2d12;
+    --danger: #f87171;
+    --danger-soft: #5f1515;
+    --shadow: 0 4px 20px rgba(0, 0, 0, 0.42);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+    padding-bottom: 84px;
+  }
+  header {
+    position: sticky; top: 0; z-index: 30;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; }
+  .brand-badge {
+    width: 34px; height: 34px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--primary), #6366f1);
+    color: #fff; display: grid; place-items: center; font-weight: 900; font-size: 17px;
+  }
+  .header-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .pill {
+    font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 999px;
+    background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+  .pill.primary { background: var(--primary-soft); color: var(--primary); border-color: transparent; }
+  main { max-width: 1060px; margin: 0 auto; padding: 16px; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+  nav.bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 40;
+    background: var(--surface); border-top: 1px solid var(--border);
+    display: flex; justify-content: space-around; padding: 6px 4px;
+  }
+  nav.bottom-nav button {
+    flex: 1; max-width: 180px; background: none; border: none; color: var(--muted);
+    padding: 8px 6px; border-radius: 12px; cursor: pointer; font-weight: 600; font-size: 12px;
+    display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 48px; justify-content: center;
+  }
+  nav.bottom-nav button.active { color: var(--primary); background: var(--primary-soft); }
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 16px; margin-bottom: 14px; box-shadow: var(--shadow);
+  }
+  h2 { margin: 0 0 6px; font-size: 18px; }
+  h3 { margin: 0 0 6px; font-size: 15px; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .row-between { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+  button.btn, label.btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 42px; padding: 8px 14px; border-radius: 11px; border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--text); font-weight: 600; font-size: 13px; cursor: pointer;
+    transition: transform 0.08s ease, opacity 0.15s ease;
+  }
+  button.btn:active, label.btn:active { transform: scale(0.98); }
+  button.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  button.btn-primary, label.btn-primary { background: var(--primary); color: var(--primary-ink); border-color: transparent; }
+  button.btn-accent, label.btn-accent { background: var(--accent); color: #fff; border-color: transparent; }
+  button.btn-danger { background: var(--danger-soft); color: var(--danger); border-color: transparent; }
+  input[type="text"], input[type="password"], input[type="number"], input[type="date"], textarea, select {
+    width: 100%; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--bg); color: var(--text); font-size: 13px; font-family: inherit;
+  }
+  textarea { min-height: 82px; resize: vertical; }
+  label.field-label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; }
+  .chip {
+    padding: 7px 12px; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--text); font-size: 12px; font-weight: 600;
+    cursor: pointer; min-height: 36px; display: inline-flex; align-items: center; gap: 5px;
+  }
+  .chip.active { background: var(--primary); color: #fff; border-color: transparent; }
+  .chip.accent.active { background: var(--accent); color: #fff; border-color: transparent; }
+  .key-chip {
+    display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px;
+    border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border);
+    font-size: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .key-chip button {
+    border: none; background: none; color: var(--danger); cursor: pointer;
+    font-weight: 900; padding: 0 2px; font-size: 14px;
+  }
+  .banner {
+    padding: 10px 12px; border-radius: 10px; font-size: 12.5px;
+    background: var(--accent-soft); color: var(--accent); border: 1px solid transparent;
+  }
+  .banner.warn { background: var(--warn-soft); color: var(--warn); }
+  .banner.err { background: var(--danger-soft); color: var(--danger); }
+  .pin-card {
+    display: grid; grid-template-columns: 88px 1fr; gap: 12px;
+    padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface);
+    margin-bottom: 10px;
+  }
+  .pin-thumb {
+    width: 88px; height: 112px; border-radius: 9px; object-fit: cover;
+    background: var(--surface-2); border: 1px solid var(--border);
+  }
+  .pin-title { font-weight: 700; font-size: 14px; margin: 2px 0; }
+  .pin-desc { font-size: 12.5px; color: var(--muted); white-space: pre-wrap; margin: 2px 0 6px; }
+  .stat-box {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 11px;
+    padding: 10px 12px; text-align: center;
+  }
+  .stat-val { font-weight: 800; font-size: 19px; }
+  .stat-lbl { font-size: 11.5px; color: var(--muted); }
+  canvas.preview-canvas {
+    max-width: 100%; max-height: 440px; display: block; margin: 8px auto 0;
+    border: 1px solid var(--border); border-radius: 10px; background: #fff;
+  }
+  .progress-bar {
+    height: 7px; background: var(--surface-2); border-radius: 99px; overflow: hidden; margin-top: 6px;
+  }
+  .progress-fill { height: 100%; background: var(--primary); transition: width 0.2s ease; }
+  .toast {
+    position: fixed; top: 72px; left: 50%; transform: translateX(-50%); z-index: 99;
+    background: #1c1917; color: #fff; padding: 10px 16px; border-radius: 999px;
+    font-size: 13px; font-weight: 600; box-shadow: 0 6px 24px rgba(0,0,0,0.3);
+    opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+  }
+  .toast.show { opacity: 1; }
+  dialog {
+    border: 1px solid var(--border); border-radius: 16px; padding: 18px;
+    background: var(--surface); color: var(--text); width: min(520px, 94vw);
+    box-shadow: 0 18px 60px rgba(0,0,0,0.35);
+  }
+  dialog::backdrop { background: rgba(0,0,0,0.45); }
+  pre.csv-box {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px; overflow-x: auto; font-size: 11.5px; max-height: 280px; white-space: pre;
+  }
+  .hidden { display: none !important; }
+  @media (max-width: 560px) {
+    .pin-card { grid-template-columns: 72px 1fr; }
+    .pin-thumb { width: 72px; height: 96px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="brand-badge">P</div>
+    <div>
+      <div>PinPulse Studio</div>
+      <div class="muted" style="font-size:11px;font-weight:500">GitHub Web Edition • Local-First</div>
+    </div>
+  </div>
+  <div class="header-meta">
+    <span class="pill primary" id="headerLangBadge">English</span>
+    <span class="pill accent" id="headerHostBadge">ImgBB: 0 keys</span>
+    <button class="btn" style="min-height:34px;padding:4px 10px" id="themeToggle" type="button" title="Toggle theme">Theme</button>
+  </div>
+</header>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<main>
+  <!-- ==================== PINS TAB ==================== -->
+  <section id="tab-pins" class="tab-panel active">
+    <div class="card">
+      <div class="row-between">
+        <div>
+          <h2>Pins Queue & Auto Pipeline</h2>
+          <div class="muted">Upload photos (auto WebP → active host) or paste direct image URLs (skips upload).</div>
+        </div>
+        <div class="row">
+          <label class="btn btn-primary">
+            Upload Photos
+            <input type="file" id="pinFileInput" accept="image/*" multiple hidden />
+          </label>
+          <button class="btn" id="openUrlsModalBtn" type="button">Paste URLs</button>
+          <button class="btn btn-accent" id="analyzeAllBtn" type="button">Analyze All (0)</button>
+        </div>
+      </div>
+      <div id="pinProgressWrap" class="hidden" style="margin-top:10px">
+        <div class="row-between">
+          <span id="pinProgressText" class="muted">Working…</span>
+          <button class="btn" style="min-height:30px;padding:2px 10px" id="cancelAnalyzeBtn" type="button">Stop</button>
+        </div>
+        <div class="progress-bar"><div id="pinProgressBar" class="progress-fill" style="width:0%"></div></div>
+      </div>
+      <div id="autoRetryBanner" class="hidden" style="margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--primary-soft);border:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+        <div>
+          <strong id="autoRetryText">Auto-retry in 5:00</strong>
+          <div class="muted" id="autoRetrySub" style="font-size:12px">Failed pins will retry automatically</div>
+        </div>
+        <div class="row" style="gap:6px">
+          <button class="btn" id="cancelAutoRetryBtn" type="button" style="min-height:32px;padding:3px 10px">Cancel</button>
+          <button class="btn btn-primary" id="retryFailedNowBtn" type="button" style="min-height:32px;padding:3px 12px">Retry Now</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row-between" style="margin-bottom:8px">
+        <div class="chips" id="pinFilterChips">
+          <button class="chip active" data-filter="all" type="button">All</button>
+          <button class="chip" data-filter="pending" type="button">Pending</button>
+          <button class="chip" data-filter="ready" type="button">Ready</button>
+          <button class="chip" data-filter="error" type="button">Errors</button>
+        </div>
+        <button class="btn btn-danger" style="min-height:34px;padding:4px 10px" id="clearPinsBtn" type="button">Clear All Pins</button>
+      </div>
+      <div id="pinsList"></div>
+    </div>
+  </section>
+
+  <!-- ==================== ARTKIT TAB (3 B&W Converters + Bulk) ==================== -->
+  <section id="tab-artkit" class="tab-panel">
+    <div class="card">
+      <h2>ArtKit B&W Converters</h2>
+      <div class="muted">3 clean B&W converters (Coloring Page, Dot Trace, Pixel Art Converter-Only — no paint UI, no Paint by Number) + Bulk Converter.</div>
+      <div class="chips" style="margin-top:10px" id="artModeChips">
+        <button class="chip active" data-artmode="coloring" type="button">Coloring Page B&W</button>
+        <button class="chip" data-artmode="dot" type="button">Dot Trace B&W</button>
+        <button class="chip" data-artmode="pixel" type="button">Pixel Grid Converter</button>
+        <button class="chip accent" data-artmode="bulk" type="button">Bulk B&W (up to 20)</button>
+      </div>
+    </div>
+
+    <div id="artSinglePanel" class="card">
+      <div class="grid-2">
+        <div>
+          <label class="field-label">Pick Source Image</label>
+          <input type="file" id="artSingleInput" accept="image/*" />
+        </div>
+        <div id="artColoringControls">
+          <label class="field-label">Edge Threshold: <span id="edgeThreshVal">42</span></label>
+          <input type="range" id="edgeThresh" min="15" max="120" value="42" />
+        </div>
+        <div id="artDotControls" class="hidden">
+          <label class="field-label">Dot Spacing: <span id="dotSpaceVal">10</span>px</label>
+          <input type="range" id="dotSpace" min="6" max="24" value="10" />
+        </div>
+        <div id="artPixelControls" class="hidden">
+          <label class="field-label">Grid Width (cells): <span id="pixColsVal">36</span></label>
+          <input type="range" id="pixCols" min="16" max="72" value="36" />
+          <div class="row" style="margin-top:4px">
+            <select id="pixShape">
+              <option value="square">Square Grid</option>
+              <option value="circle">Circle Dots</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn btn-primary" id="artConvertBtn" type="button">Convert B&W</button>
+        <button class="btn" id="artDownloadPngBtn" type="button" disabled>Download PNG</button>
+        <button class="btn btn-accent" id="artSendPinBtn" type="button" disabled>WebP → Host → Send to Pins</button>
+      </div>
+      <canvas id="artCanvas" class="preview-canvas hidden"></canvas>
+    </div>
+
+    <div id="artBulkPanel" class="card hidden">
+      <h3>Bulk B&W Converter (up to 20 images)</h3>
+      <div class="grid-2" style="margin-top:8px">
+        <div>
+          <label class="field-label">Converter Mode</label>
+          <select id="bulkModeSelect">
+            <option value="coloring">Coloring Page B&W</option>
+            <option value="dot">Dot Trace B&W</option>
+            <option value="pixel">Pixel Grid Converter (B&W Numbered)</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label">Select Images (max 20)</label>
+          <input type="file" id="bulkFileInput" accept="image/*" multiple />
+        </div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600">
+          <input type="checkbox" id="bulkSendToPins" checked />
+          Auto WebP → Upload → Add to Pins
+        </label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600">
+          <input type="checkbox" id="bulkDownloadAll" />
+          Also download each PNG
+        </label>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn btn-primary" id="runBulkBtn" type="button">Run Bulk Conversion</button>
+      </div>
+      <div id="bulkProgressWrap" class="hidden" style="margin-top:10px">
+        <div class="muted" id="bulkProgressText">Converting…</div>
+        <div class="progress-bar"><div id="bulkProgressBar" class="progress-fill" style="width:0%"></div></div>
+      </div>
+      <div id="bulkSummary" class="muted" style="margin-top:8px"></div>
+    </div>
+  </section>
+
+  <!-- ==================== SCHEDULE & CSV TAB ==================== -->
+  <section id="tab-schedule" class="tab-panel">
+    <div class="card">
+      <h2>Schedule Settings (Anti-Bot Random Timing)</h2>
+      <div class="grid-2" style="margin-top:10px">
+        <div>
+          <label class="field-label">Start Date</label>
+          <input type="date" id="schedStartDate" />
+        </div>
+        <div>
+          <label class="field-label">Posts Per Day</label>
+          <input type="number" id="schedPerDay" min="1" max="15" value="3" />
+        </div>
+        <div>
+          <label class="field-label">Time Slots (HH:MM, comma-separated)</label>
+          <input type="text" id="schedSlots" value="09:00, 14:00, 19:30" />
+        </div>
+        <div>
+          <label class="field-label">Random Jitter (± minutes)</label>
+          <input type="number" id="schedJitterMins" min="0" max="45" value="12" />
+        </div>
+        <div>
+          <label class="field-label">Default Board</label>
+          <input type="text" id="schedDefaultBoard" placeholder="e.g. Desi Style" />
+        </div>
+        <div>
+          <label class="field-label">Default Destination Link</label>
+          <input type="text" id="schedDefaultLink" placeholder="https://your-site.com" />
+        </div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600">
+          <input type="checkbox" id="schedJitterEnabled" checked />
+          Random variation enabled (no exact 12:00 / 18:00 bot times)
+        </label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600">
+          <input type="checkbox" id="schedUtc" />
+          Export UTC timestamps
+        </label>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn btn-primary" id="autoScheduleBtn" type="button">Auto-Assign Dates & Apply Defaults</button>
+        <button class="btn btn-accent" id="weeklyScheduleBtn" type="button">Post Only Once a Week (All)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Batch Cadence (Analyze 1, Analyze 2…)</h3>
+      <div class="muted" style="margin-bottom:10px">Set individual Analyze batches to post 1 pin every 7 days on staggered days.</div>
+      <div id="batchWeeklyList"><div class="muted">Run Analyze to create batches here.</div></div>
+    </div>
+
+    <div class="card">
+      <div class="row-between">
+        <div>
+          <h3>Pinterest Bulk Upload CSV</h3>
+          <div class="muted" id="csvAuditText">0 pins ready</div>
+        </div>
+        <div class="row">
+          <button class="btn btn-accent" id="downloadCsvBtn" type="button">Download CSV</button>
+          <button class="btn" id="copyCsvBtn" type="button">Copy CSV</button>
+        </div>
+      </div>
+      <pre id="csvPreview" class="csv-box" style="margin-top:10px"></pre>
+    </div>
+  </section>
+
+  <!-- ==================== SETTINGS + API HUB + WEBDROP ==================== -->
+  <section id="tab-settings" class="tab-panel">
+    <!-- Language & Hinglish Mood -->
+    <div class="card">
+      <h2>Title & Description Language</h2>
+      <div class="muted">Gemini writes natural, human-style titles, descriptions & hashtags tailored directly to each photo.</div>
+      <div class="chips" style="margin-top:10px" id="langChips"></div>
+      <div id="hinglishMoodBox" class="hidden" style="margin-top:12px;padding:12px;border-radius:12px;background:var(--primary-soft);border:1px solid var(--border)">
+        <h3 style="margin-bottom:6px">Hinglish Mood</h3>
+        <div class="chips">
+          <button class="chip" data-mood="normal" type="button">Normal (Human)</button>
+          <button class="chip" data-mood="naughty" type="button">Naughty Mood</button>
+        </div>
+        <div class="muted" id="moodDesc" style="margin-top:6px"></div>
+      </div>
+    </div>
+
+    <!-- API & Tokens Hub -->
+    <div class="card">
+      <div class="row-between">
+        <div>
+          <h2>API & Tokens Hub (Multi-Key Auto-Rotate)</h2>
+          <div class="muted">Stored ONLY in this browser's localStorage. Quota hit hone par tool automatically next key pe switch karega.</div>
+        </div>
+        <button class="btn" id="revealKeysBtn" type="button">Show Keys</button>
+      </div>
+
+      <div class="chips" style="margin:12px 0" id="apiSubTabs">
+        <button class="chip active" data-apitab="hosts" type="button">Image Hosts</button>
+        <button class="chip" data-apitab="gemini" type="button">Gemini AI</button>
+        <button class="chip" data-apitab="firebase" type="button">Firebase & Debug</button>
+      </div>
+
+      <!-- Image Hosts Pool -->
+      <div id="api-panel-hosts">
+        <div class="chips" id="hostProviderChips" style="margin-bottom:10px"></div>
+        <div id="hostStatusBanner" class="banner" style="margin-bottom:10px"></div>
+
+        <div id="cloudinaryFields" class="hidden" style="margin-bottom:10px">
+          <div class="grid-2">
+            <div>
+              <label class="field-label">Cloud Name</label>
+              <input type="text" id="cloudNameInput" placeholder="your-cloud-name" />
+            </div>
+            <div>
+              <label class="field-label">Unsigned Upload Preset</label>
+              <input type="password" id="cloudPresetInput" placeholder="unsigned_preset" />
+            </div>
+          </div>
+          <div class="row" style="margin-top:8px">
+            <button class="btn btn-primary" id="addCloudinaryPairBtn" type="button">+ Add Cloudinary Account</button>
+          </div>
+          <div id="cloudinaryChips" class="chips" style="margin-top:8px"></div>
+        </div>
+
+        <div id="standardHostFields">
+          <label class="field-label" id="hostKeyLabel">Add API Key(s) — one or comma-separated</label>
+          <div class="row">
+            <input type="password" id="hostKeyInput" placeholder="Paste key(s) here…" style="flex:1;min-width:220px" />
+            <button class="btn btn-primary" id="addHostKeyBtn" type="button">+ Add Key</button>
+          </div>
+          <div id="hostKeyChips" class="chips" style="margin-top:8px"></div>
+        </div>
+
+        <div id="gdriveFolderWrap" class="hidden" style="margin-top:10px">
+          <label class="field-label">Google Drive Folder ID (optional)</label>
+          <input type="text" id="gdriveFolderInput" placeholder="Leave blank for root My Drive" />
+          <div class="muted" style="margin-top:4px">Note: Drive OAuth access tokens expire in ~1 hour. For permanent links, ImgBB / Cloudinary / Freeimage work best.</div>
+        </div>
+      </div>
+
+      <!-- Gemini API Multi-Key Pool -->
+      <div id="api-panel-gemini" class="hidden">
+        <div class="banner" style="margin-bottom:10px">
+          Add 1 or more Google Gemini API keys. Quota (HTTP 429) ya error aane par agle key par automatic switch ho jata hai!
+        </div>
+        <label class="field-label">Add Gemini API Key(s)</label>
+        <div class="row">
+          <input type="password" id="geminiKeyInput" placeholder="AIza… (single or comma-separated)" style="flex:1;min-width:220px" />
+          <button class="btn btn-primary" id="addGeminiKeyBtn" type="button">+ Add Key</button>
+        </div>
+        <div id="geminiKeyChips" class="chips" style="margin-top:8px"></div>
+        <div style="margin-top:10px">
+          <label class="field-label">Gemini Model ID</label>
+          <input type="text" id="geminiModelInput" value="gemini-2.5-flash" />
+        </div>
+      </div>
+
+      <!-- Firebase & Debug Token Config -->
+      <div id="api-panel-firebase" class="hidden">
+        <div class="banner warn" style="margin-bottom:10px">
+          Optional reference config for Firebase / App Check debug tokens (saved strictly in your browser localStorage).
+        </div>
+        <div class="grid-2">
+          <div>
+            <label class="field-label">Firebase Web API Key</label>
+            <input type="password" id="fbApiKeyInput" placeholder="AIza…" />
+          </div>
+          <div>
+            <label class="field-label">Firebase Project ID</label>
+            <input type="text" id="fbProjectInput" placeholder="my-firebase-project" />
+          </div>
+          <div>
+            <label class="field-label">Firebase App ID</label>
+            <input type="text" id="fbAppIdInput" placeholder="1:123456:web:abc" />
+          </div>
+          <div>
+            <label class="field-label">App Check Debug Token</label>
+            <input type="password" id="fbDebugTokenInput" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" />
+          </div>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <button class="btn btn-primary" id="saveFirebaseCfgBtn" type="button">Save Firebase Config</button>
+        </div>
+      </div>
+
+      <div class="row-between" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
+        <span class="muted">Security note: Don't put private keys in public GitHub HTML source. Enter them here per browser.</span>
+        <button class="btn btn-danger" id="clearAllKeysBtn" type="button">Clear All Saved Keys</button>
+      </div>
+    </div>
+
+    <!-- WebDrop Studio inside Settings -->
+    <div class="card">
+      <div class="row-between">
+        <div>
+          <h2>WebDrop Studio</h2>
+          <div class="muted">WebP Compressor & Multi-Host Uploader</div>
+        </div>
+        <button class="btn" id="clearWebDropBtn" type="button">Clear History</button>
+      </div>
+      <div class="grid-3" style="margin:10px 0">
+        <div class="stat-box"><div class="stat-val" id="wdStatCount">0</div><div class="stat-lbl">Converted</div></div>
+        <div class="stat-box"><div class="stat-val" id="wdStatLive">0</div><div class="stat-lbl">Hosted Live</div></div>
+        <div class="stat-box"><div class="stat-val" id="wdStatSaved">0 KB</div><div class="stat-lbl">Size Saved</div></div>
+      </div>
+      <div class="grid-2">
+        <div>
+          <label class="field-label">WebP Quality: <span id="wdQualityVal">82</span>%</label>
+          <input type="range" id="wdQuality" min="40" max="100" value="82" />
+        </div>
+        <div>
+          <label class="field-label">Max Image Edge</label>
+          <select id="wdMaxEdge">
+            <option value="0">Original</option>
+            <option value="1600" selected>1600px</option>
+            <option value="1200">1200px</option>
+            <option value="1024">1024px</option>
+          </select>
+        </div>
+      </div>
+      <div class="row" style="margin-top:10px;flex-direction:column;align-items:flex-start;gap:8px">
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600">
+          <input type="checkbox" id="autoUploadToggle" checked />
+          Auto WebP + Upload when adding photos in Pins
+        </label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600">
+          <input type="checkbox" id="autoRetryToggle" checked />
+          Auto-retry failed pins after 5 minutes
+        </label>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <label class="btn btn-accent">
+          WebP + Upload to Host
+          <input type="file" id="wdUploadInput" accept="image/*" multiple hidden />
+        </label>
+        <label class="btn">
+          WebP Only (Download)
+          <input type="file" id="wdLocalInput" accept="image/*" multiple hidden />
+        </label>
+      </div>
+      <div id="wdHistoryList" style="margin-top:12px"></div>
+    </div>
+
+    <!-- App Lock Card inside Settings -->
+    <div class="card">
+      <div class="row-between">
+        <div>
+          <h2>App Lock (PIN)</h2>
+          <div class="muted">Protect this workspace with a 4-digit PIN (hashed locally with SHA-256).</div>
+        </div>
+        <label style="display:flex;align-items:center;gap:6px;font-weight:600;font-size:13px">
+          <input type="checkbox" id="webLockToggle" checked />
+          Enabled
+        </label>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <input type="password" id="webNewPinInput" maxlength="4" placeholder="New 4-digit PIN" style="max-width:180px" />
+        <button class="btn" id="webSavePinBtn" type="button">Change PIN</button>
+        <button class="btn btn-primary" id="webLockNowBtn" type="button">Lock Now</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- App Lock Overlay (default PIN 3618) -->
+<div id="appLockOverlay" class="hidden" style="position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px">
+  <div style="width:min(320px,100%);text-align:center;background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:24px;box-shadow:var(--shadow)">
+    <div class="brand-badge" style="width:52px;height:52px;margin:0 auto 12px;border-radius:16px;font-size:22px">🔒</div>
+    <h2 style="margin-bottom:4px">PinPulse Locked</h2>
+    <div id="lockStatusMsg" class="muted" style="margin-bottom:14px">Enter 4-digit PIN to continue</div>
+    <div id="lockDots" style="display:flex;justify-content:center;gap:14px;margin-bottom:18px">
+      <span style="width:14px;height:14px;border-radius:50%;background:var(--border);display:inline-block"></span>
+      <span style="width:14px;height:14px;border-radius:50%;background:var(--border);display:inline-block"></span>
+      <span style="width:14px;height:14px;border-radius:50%;background:var(--border);display:inline-block"></span>
+      <span style="width:14px;height:14px;border-radius:50%;background:var(--border);display:inline-block"></span>
+    </div>
+    <div id="lockKeypad" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
+      <button class="btn" data-pk="1" type="button" style="height:56px;font-size:18px;border-radius:999px">1</button>
+      <button class="btn" data-pk="2" type="button" style="height:56px;font-size:18px;border-radius:999px">2</button>
+      <button class="btn" data-pk="3" type="button" style="height:56px;font-size:18px;border-radius:999px">3</button>
+      <button class="btn" data-pk="4" type="button" style="height:56px;font-size:18px;border-radius:999px">4</button>
+      <button class="btn" data-pk="5" type="button" style="height:56px;font-size:18px;border-radius:999px">5</button>
+      <button class="btn" data-pk="6" type="button" style="height:56px;font-size:18px;border-radius:999px">6</button>
+      <button class="btn" data-pk="7" type="button" style="height:56px;font-size:18px;border-radius:999px">7</button>
+      <button class="btn" data-pk="8" type="button" style="height:56px;font-size:18px;border-radius:999px">8</button>
+      <button class="btn" data-pk="9" type="button" style="height:56px;font-size:18px;border-radius:999px">9</button>
+      <div></div>
+      <button class="btn" data-pk="0" type="button" style="height:56px;font-size:18px;border-radius:999px">0</button>
+      <button class="btn" data-pk="DEL" type="button" style="height:56px;font-size:15px;border-radius:999px">⌫</button>
+    </div>
+  </div>
+</div>
+
+<!-- Bottom Navigation -->
+<nav class="bottom-nav" aria-label="Primary navigation">
+  <button class="active" data-tab="pins" type="button"><span>Pins</span></button>
+  <button data-tab="artkit" type="button"><span>ArtKit</span></button>
+  <button data-tab="schedule" type="button"><span>Schedule</span></button>
+  <button data-tab="settings" type="button"><span>Settings</span></button>
+</nav>
+
+<!-- Paste URLs Dialog -->
+<dialog id="urlsDialog">
+  <h3>Paste Image URLs</h3>
+  <div class="muted" style="margin-bottom:8px">One URL per line (supports direct image links, i.ibb.co, HTML/BBCode embeds). Skips WebP & hosting upload automatically.</div>
+  <textarea id="urlsTextarea" placeholder="https://i.ibb.co/example/photo.webp&#10;https://example.com/pic.jpg"></textarea>
+  <div style="margin-top:8px">
+    <label class="field-label">Optional Destination Link</label>
+    <input type="text" id="urlsDestLink" placeholder="https://your-site.com" />
+  </div>
+  <div class="row" style="justify-content:flex-end;margin-top:12px">
+    <button class="btn" id="closeUrlsDialog" type="button">Cancel</button>
+    <button class="btn btn-primary" id="importUrlsBtn" type="button">Import URLs</button>
+  </div>
+</dialog>
+
+<!-- Edit Pin Dialog -->
+<dialog id="editPinDialog">
+  <h3>Edit Pin</h3>
+  <input type="hidden" id="editPinId" />
+  <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+    <div><label class="field-label">Title</label><input type="text" id="editPinTitle" maxlength="100" /></div>
+    <div><label class="field-label">Description</label><textarea id="editPinDesc" maxlength="500"></textarea></div>
+    <div><label class="field-label">Pinterest Board</label><input type="text" id="editPinBoard" /></div>
+    <div><label class="field-label">Media URL</label><input type="text" id="editPinMediaUrl" /></div>
+    <div><label class="field-label">Destination Link</label><input type="text" id="editPinLink" /></div>
+    <div><label class="field-label">Keywords</label><input type="text" id="editPinKeywords" /></div>
+    <div><label class="field-label">Publish Date (YYYY-MM-DDTHH:MM:SS)</label><input type="text" id="editPinDate" /></div>
+  </div>
+  <div class="row" style="justify-content:flex-end;margin-top:12px">
+    <button class="btn" id="closeEditDialog" type="button">Cancel</button>
+    <button class="btn btn-primary" id="saveEditPinBtn" type="button">Save Changes</button>
+  </div>
+</dialog>
+
+<!-- Pre-Analyze Dialog (Board, Style, Must-Include Keywords) -->
+<dialog id="preAnalyzeDialog">
+  <h3>Start Batch Analysis</h3>
+  <div class="muted" style="margin-bottom:10px">Set board, custom Title & Description style, and must-include keywords before AI runs.</div>
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <div><label class="field-label">Batch Name (e.g. Analyze 1)</label><input type="text" id="paBatchName" placeholder="Analyze 1" /></div>
+    <div><label class="field-label">Pinterest Board (optional)</label><input type="text" id="paBoard" placeholder="Leave blank → AI picks one board" /></div>
+    <div><label class="field-label">Title & Description Style (optional)</label><textarea id="paStyle" rows="2" placeholder="e.g. short catchy, bold emoji, cheeky desi human tone"></textarea></div>
+    <div><label class="field-label">Must-Include Keywords (comma-separated)</label><input type="text" id="paKeywords" placeholder="e.g. silk saree, wedding look, bridal" /></div>
+    <div><label class="field-label">Destination Link (optional)</label><input type="text" id="paLink" placeholder="https://your-site.com" /></div>
+  </div>
+  <div class="row" style="justify-content:flex-end;margin-top:12px">
+    <button class="btn" id="closePaDialog" type="button">Cancel</button>
+    <button class="btn btn-primary" id="confirmPaBtn" type="button">Start Analyze</button>
+  </div>
+</dialog>
+
+<script>
+(() => {
+  'use strict';
+
+  const STORAGE_KEY = 'pinpulse_web_state_v2';
+  const KEYS_STORAGE_KEY = 'pinpulse_web_keys_v2';
+
+  const LANGUAGES = [
+    { id: 'ENGLISH', label: 'English', prompt: 'natural conversational English' },
+    { id: 'HINGLISH', label: 'Hinglish', prompt: 'natural Indian Hinglish in Roman script ONLY' },
+    { id: 'HINDI', label: 'Hindi', prompt: 'natural Hindi in Devanagari script' },
+    { id: 'FRENCH', label: 'French', prompt: 'natural everyday French' },
+    { id: 'SPANISH', label: 'Spanish', prompt: 'natural everyday Spanish' },
+    { id: 'GERMAN', label: 'German', prompt: 'natural everyday German' },
+    { id: 'PORTUGUESE', label: 'Portuguese', prompt: 'natural everyday Portuguese' },
+    { id: 'ITALIAN', label: 'Italian', prompt: 'natural everyday Italian' },
+    { id: 'ARABIC', label: 'Arabic', prompt: 'natural everyday Arabic' },
+    { id: 'JAPANESE', label: 'Japanese', prompt: 'natural everyday Japanese' }
+  ];
+
+  const HOSTS = [
+    { id: 'IMGBB', label: 'ImgBB', hint: 'Free direct i.ibb.co links via api.imgbb.com' },
+    { id: 'CLOUDINARY', label: 'Cloudinary', hint: 'Unsigned uploads (Cloud Name + Upload Preset)' },
+    { id: 'FREEIMAGE', label: 'Freeimage.host', hint: 'Direct links via freeimage.host API key' },
+    { id: 'IMGUR', label: 'Imgur', hint: 'Direct i.imgur.com links via Imgur Client-ID' },
+    { id: 'GOOGLE_DRIVE', label: 'Google Drive', hint: 'OAuth Bearer token with drive.file scope' }
+  ];
+
+  const NAUGHTY_ANGLES = [
+    'Direct playful compliment focusing on the exact outfit/color first, with a cheeky rhetorical question.',
+    'Teasing friend-to-friend comment about how unfair it is to look this good in this exact outfit/scene.',
+    'Confident mischievous one-liner about causing traffic jams / breaking focus with this specific look.',
+    'Flirty-sarcastic observation naming the exact detail (drape, strap, smile, color, angle, pool/beach, car curve, etc.).',
+    'Short dramatic punchline straight to the point, naughty but classy desi banter.',
+    'Bold whisper-style teasing tone like you just caught someone stealing all the attention.',
+    'Witty desi banter talking directly to the viewer about THIS specific photo.',
+    'Admiring the killer confidence & exact styling with a cheeky late-night mood.'
+  ];
+
+  let revealKeys = false;
+  let cancelAnalyzeFlag = false;
+  let pinFilter = 'all';
+  let artMode = 'coloring';
+  let artSourceImg = null;
+  let artHasOutput = false;
+  let varietyCounter = 0;
+  const healthyHostIdx = {};
+  let healthyGeminiIdx = 0;
+
+  const defaultSettings = {
+    copyLanguage: 'ENGLISH',
+    hinglishMood: 'normal',
+    activeHost: 'IMGBB',
+    webpQuality: 82,
+    webpMaxEdge: 1600,
+    autoUpload: true,
+    autoRetry: true,
+    lastStylePrompt: '',
+    lastRequiredKeywords: '',
+    batchSeq: 1,
+    startDate: (() => {
+      const d = new Date(Date.now() + 86400000);
+      return d.toISOString().slice(0, 10);
+    })(),
+    postsPerDay: 3,
+    timeSlots: '09:00, 14:00, 19:30',
+    jitterEnabled: true,
+    jitterMinutes: 12,
+    useUtc: false,
+    defaultBoard: '',
+    defaultLink: '',
+    theme: 'light'
+  };
+
+  const defaultKeys = {
+    IMGBB: [],
+    CLOUDINARY: [], // "cloud|preset"
+    FREEIMAGE: [],
+    IMGUR: [],
+    GOOGLE_DRIVE: [],
+    gdriveFolderId: '',
+    geminiKeys: [],
+    geminiModel: 'gemini-2.5-flash',
+    firebase: { apiKey: '', projectId: '', appId: '', debugToken: '' }
+  };
+
+  let state = loadJson(STORAGE_KEY, { settings: defaultSettings, pins: [], webDrop: [] });
+  state.settings = { ...defaultSettings, ...(state.settings || {}) };
+  let keys = loadJson(KEYS_STORAGE_KEY, defaultKeys);
+  keys = { ...defaultKeys, ...(keys || {}), firebase: { ...defaultKeys.firebase, ...(keys?.firebase || {}) } };
+
+  function loadJson(k, fallback) {
+    try {
+      const raw = localStorage.getItem(k);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch { return fallback; }
+  }
+  function saveState() {
+    try {
+      // Keep stored thumbnails small (only persist URLs + compact data URLs)
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      // If storage quota is tight, strip inline base64 previews
+      try {
+        const slim = {
+          ...state,
+          pins: state.pins.map(p => ({ ...p, dataUrl: '' })),
+          webDrop: state.webDrop.slice(0, 20).map(w => ({ ...w, dataUrl: '' }))
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(slim));
+      } catch {}
+    }
+  }
+  function saveKeys() {
+    try { localStorage.setItem(KEYS_STORAGE_KEY, JSON.stringify(keys)); } catch {}
+    updateHeaderBadges();
+  }
+  function esc(str) {
+    return String(str ?? '').replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
+  function isSafeUrl(u) {
+    if (!u) return false;
+    try {
+      const parsed = new URL(u);
+      return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+    } catch { return false; }
+  }
+  function parsePool(raw) {
+    return [...new Set(String(raw || '').split(/[\n\r,;]+/).map(s => s.trim()).filter(Boolean))];
+  }
+  function fmtBytes(b) {
+    if (!b || b <= 0) return '0 KB';
+    if (b < 1024) return `${b} B`;
+    if (b < 1048576) return `${(b / 1024).toFixed(1)} KB`;
+    return `${(b / 1048576).toFixed(2)} MB`;
+  }
+  function toast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove('show'), 2800);
+  }
+  function maskStr(s, idx) {
+    const v = String(s || '');
+    if (revealKeys) return `#${idx + 1}: ${v.length > 26 ? v.slice(0, 26) + '…' : v}`;
+    return `#${idx + 1}: ••••${v.slice(-4)}`;
+  }
+
+  // Theme
+  document.documentElement.dataset.theme = state.settings.theme || 'light';
+  document.getElementById('themeToggle').addEventListener('click', () => {
+    state.settings.theme = state.settings.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = state.settings.theme;
+    saveState();
+  });
+
+  // Tab navigation
+  document.querySelectorAll('nav.bottom-nav button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('nav.bottom-nav button').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+      if (btn.dataset.tab === 'schedule') renderCsvPreview();
+    });
+  });
+
+  function updateHeaderBadges() {
+    const langObj = LANGUAGES.find(l => l.id === state.settings.copyLanguage) || LANGUAGES[0];
+    const langLbl = (langObj.id === 'HINGLISH' && state.settings.hinglishMood === 'naughty')
+      ? 'Hinglish · Naughty' : langObj.label;
+    document.getElementById('headerLangBadge').textContent = langLbl;
+    const hostObj = HOSTS.find(h => h.id === state.settings.activeHost) || HOSTS[0];
+    const count = (keys[hostObj.id] || []).length;
+    document.getElementById('headerHostBadge').textContent = `${hostObj.label}: ${count} key${count === 1 ? '' : 's'}`;
+  }
+
+  // ==================== WEBP CONVERSION ====================
+  function fileToImage(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error('Invalid image file.'));
+        img.src = reader.result;
+      };
+      reader.onerror = () => reject(new Error('Could not read file.'));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function convertImageToWebpBlob(img, qualityPct, maxEdge) {
+    let w = img.naturalWidth || img.width;
+    let h = img.naturalHeight || img.height;
+    if (maxEdge > 0 && Math.max(w, h) > maxEdge) {
+      const scale = maxEdge / Math.max(w, h);
+      w = Math.max(1, Math.round(w * scale));
+      h = Math.max(1, Math.round(h * scale));
+    }
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d');
+    ctx.drawImage(img, 0, 0, w, h);
+    const blob = await new Promise(res => c.toBlob(res, 'image/webp', Math.max(0.4, Math.min(1, qualityPct / 100))));
+    const dataUrl = c.toDataURL('image/webp', 0.72);
+    return { blob, width: w, height: h, dataUrl };
+  }
+
+  async function blobToBase64NoPrefix(blob) {
+    return new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(String(r.result).split(',')[1] || '');
+      r.onerror = reject;
+      r.readAsDataURL(blob);
+    });
+  }
+
+  // ==================== MULTI-KEY IMAGE HOST UPLOADER ====================
+  async function uploadToActiveHost(blob, filename) {
+    const provider = state.settings.activeHost || 'IMGBB';
+    const pool = keys[provider] || [];
+    if (!pool.length) {
+      throw new Error(`${provider} API key missing. Add key(s) in Settings → API.`);
+    }
+    const startIdx = (healthyHostIdx[provider] || 0) % pool.length;
+    let lastErr = null;
+
+    for (let offset = 0; offset < pool.length; offset++) {
+      const idx = (startIdx + offset) % pool.length;
+      const cred = pool[idx];
+      try {
+        const res = await uploadSingleAttempt(provider, cred, blob, filename);
+        healthyHostIdx[provider] = idx;
+        return { ...res, keySlot: `${idx + 1}/${pool.length}`, provider };
+      } catch (e) {
+        lastErr = e;
+      }
+    }
+    throw new Error(`${lastErr?.message || 'Upload failed'} (tried all ${pool.length} keys)`);
+  }
+
+  async function uploadSingleAttempt(provider, cred, blob, filename) {
+    const cleanName = (filename || 'pinpulse').replace(/\.[^.]+$/, '').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 48) || 'pinpulse';
+    if (provider === 'IMGBB') {
+      const fd = new FormData();
+      fd.append('key', cred);
+      fd.append('name', cleanName);
+      fd.append('image', blob, `${cleanName}.webp`);
+      const r = await fetch('https://api.imgbb.com/1/upload', { method: 'POST', body: fd });
+      const j = await r.json();
+      if (!r.ok || !j.success) throw new Error(j?.error?.message || `ImgBB HTTP ${r.status}`);
+      const url = j.data?.url || j.data?.display_url;
+      if (!isSafeUrl(url)) throw new Error('ImgBB returned invalid URL.');
+      return { directUrl: url, viewerUrl: j.data?.url_viewer || url };
+    }
+    if (provider === 'CLOUDINARY') {
+      const sep = cred.includes('|') ? '|' : ':';
+      const [cloud, preset] = cred.split(sep).map(s => (s || '').trim());
+      if (!cloud || !preset || !/^[a-zA-Z0-9_-]{2,64}$/.test(cloud)) {
+        throw new Error('Invalid Cloudinary cloud|preset entry.');
+      }
+      const fd = new FormData();
+      fd.append('upload_preset', preset);
+      fd.append('public_id', cleanName);
+      fd.append('file', blob, `${cleanName}.webp`);
+      const r = await fetch(`https://api.cloudinary.com/v1_1/${cloud}/image/upload`, { method: 'POST', body: fd });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j?.error?.message || `Cloudinary HTTP ${r.status}`);
+      const url = j.secure_url || j.url;
+      if (!isSafeUrl(url)) throw new Error('Cloudinary returned invalid URL.');
+      return { directUrl: url, viewerUrl: url };
+    }
+    if (provider === 'FREEIMAGE') {
+      const fd = new FormData();
+      fd.append('key', cred);
+      fd.append('action', 'upload');
+      fd.append('format', 'json');
+      fd.append('source', blob, `${cleanName}.webp`);
+      const r = await fetch('https://freeimage.host/api/1/upload', { method: 'POST', body: fd });
+      const j = await r.json();
+      if (!r.ok || !j.image) throw new Error(j?.error?.message || `Freeimage HTTP ${r.status}`);
+      const url = j.image.url || j.image.display_url;
+      if (!isSafeUrl(url)) throw new Error('Freeimage returned invalid URL.');
+      return { directUrl: url, viewerUrl: j.image.url_viewer || url };
+    }
+    if (provider === 'IMGUR') {
+      const fd = new FormData();
+      fd.append('title', cleanName);
+      fd.append('image', blob, `${cleanName}.webp`);
+      const r = await fetch('https://api.imgur.com/3/image', {
+        method: 'POST',
+        headers: { Authorization: `Client-ID ${cred}` },
+        body: fd
+      });
+      const j = await r.json();
+      if (!r.ok || !j.data?.link) throw new Error(j?.data?.error || `Imgur HTTP ${r.status}`);
+      if (!isSafeUrl(j.data.link)) throw new Error('Imgur returned invalid URL.');
+      return { directUrl: j.data.link, viewerUrl: j.data.link };
+    }
+    if (provider === 'GOOGLE_DRIVE') {
+      const meta = { name: `${cleanName}.webp`, mimeType: 'image/webp' };
+      if (keys.gdriveFolderId?.trim()) meta.parents = [keys.gdriveFolderId.trim()];
+      const fd = new FormData();
+      fd.append('metadata', new Blob([JSON.stringify(meta)], { type: 'application/json' }));
+      fd.append('file', blob, `${cleanName}.webp`);
+      const r = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name', {
+        method: 'POST', headers: { Authorization: `Bearer ${cred}` }, body: fd
+      });
+      const j = await r.json();
+      if (!r.ok || !j.id) throw new Error(j?.error?.message || `Drive HTTP ${r.status}`);
+      const id = encodeURIComponent(j.id);
+      await fetch(`https://www.googleapis.com/drive/v3/files/${id}/permissions`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${cred}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ role: 'reader', type: 'anyone' })
+      }).catch(() => {});
+      return {
+        directUrl: `https://drive.google.com/uc?export=view&id=${id}`,
+        viewerUrl: `https://drive.google.com/file/d/${id}/view`
+      };
+    }
+    throw new Error('Unsupported host provider.');
+  }
+
+  // ==================== GEMINI MULTI-KEY VISION ANALYZER ====================
+  function parseReqKeywords(raw) {
+    return [...new Set(String(raw || '').split(/[,\n;]/).map(s => s.trim().replace(/^#/, '')).filter(Boolean))];
+  }
+
+  function buildPinPrompt(filenameHint, opts = {}) {
+    const lang = LANGUAGES.find(l => l.id === state.settings.copyLanguage) || LANGUAGES[0];
+    const mood = state.settings.hinglishMood || 'normal';
+    const boardVal = (opts.board || state.settings.defaultBoard || '').trim();
+    const styleVal = (opts.style || state.settings.lastStylePrompt || '').trim();
+    const reqKws = parseReqKeywords(opts.keywords !== undefined ? opts.keywords : state.settings.lastRequiredKeywords);
+    const boardRule = boardVal
+      ? `Set pinterestBoard to exactly "${boardVal}".`
+      : 'Suggest one catchy, realistic Pinterest board name (2 to 4 words).';
+
+    let langRule;
+    if (lang.id === 'HINGLISH' && mood === 'naughty') {
+      const angle = NAUGHTY_ANGLES[varietyCounter++ % NAUGHTY_ANGLES.length];
+      langRule = `Language & Tone (DIRECT HUMAN NAUGHTY HINGLISH):
+- Write Title and Description in bold, spicy, direct, teasing, playful-naughty Hinglish (Roman script ONLY — zero Devanagari).
+- CRITICAL: Praise & tease DIRECTLY what is actually visible in the photo!
+  * Saree -> talk directly about the saree, its color, pallu, drape, blouse, bindi/jhumka, desi hotness (say the word "saree" directly).
+  * Bikini / swimwear -> talk directly about the bikini, beach/pool vibe, tan, heat, bold look (say "bikini" directly).
+  * Dress, lehenga, kurti, gym fit, selfie, car, food, or art -> explicitly mention THAT exact item, color, pose, or detail.
+- NEVER write generic copy-paste lines. Every single pin must sound spontaneously typed by a cheeky real Indian human.
+- Avoid cliché openers like "Uff itna hot look allowed bhi hai kya" or "Dil sambhal ke scroll karna".
+- Creative angle for this pin: ${angle}
+- Keep it flirty, mischievous, naughty-playful, and natural (no explicit pornographic acts or vulgar slurs).
+- Hashtags should match the exact item + Hinglish/English tags.`;
+    } else if (lang.id === 'HINGLISH') {
+      langRule = 'Language & Tone: Write Title and Description in warm, casual everyday Indian Hinglish (Roman script ONLY), naming the exact item/subject visible in the image.';
+    } else {
+      langRule = `Language & Tone: Write Title and Description strictly in ${lang.prompt}. Directly reference the exact subject/item seen in the image like a real human creator. No repetitive filler.`;
+    }
+
+    const extraRules = [];
+    if (styleVal) {
+      extraRules.push(`USER CUSTOM TITLE & DESCRIPTION STYLE (HIGHEST PRIORITY): ${styleVal}\nFollow this style closely for both Title and Description.`);
+    }
+    if (reqKws.length) {
+      extraRules.push(`MANDATORY KEYWORDS (MUST INCLUDE EXACTLY): ${reqKws.join(', ')}\nWeave ALL of these keywords naturally into Description and include them in the keywords list.`);
+    }
+
+    return `You are a real, expressive human Pinterest user writing fast, unique, high-engagement Pin captions.
+Inspect the exact image pixels carefully (outfit like saree/bikini/gown/etc., colors, pose, setting, car model, food, anime, art).
+CELEBRITY RULE (CRITICAL): Look closely at any human face. If you recognize a celebrity, Bollywood/Hollywood/South Indian actor or actress, singer, cricketer, model, or influencer, you MUST include their EXACT FULL REAL NAME naturally in the Title, in the Description, AND in Keywords & Hashtags. Never say generic "girl/actress/model" when recognizable.
+${filenameHint ? 'Optional filename hint (trust image first): ' + filenameHint : ''}
+${langRule}
+${extraRules.join('\n')}
+Return ONLY valid JSON with keys: category, detectedSubject, title (max 95 chars, 1-2 emojis, include celebrity name if recognized, no hashtags), description (170-470 chars, weave 5-8 relevant search keywords naturally RIGHT INSIDE the description sentences, end with 5-7 #hashtags including #CelebrityName when recognized), pinterestBoard, keywords (array of 6-10 lowercase phrases including celebrity name).
+${boardRule}`;
+  }
+
+  async function callGeminiWithRotation(pin, opts = {}) {
+    const pool = keys.geminiKeys || [];
+    if (!pool.length) throw new Error('Gemini API key missing. Add key(s) in Settings → API → Gemini AI.');
+    const base64Info = await pinToBase64Jpeg(pin);
+    const reqKws = parseReqKeywords(opts.keywords !== undefined ? opts.keywords : state.settings.lastRequiredKeywords);
+    const prompt = buildPinPrompt(pin.filename || '', opts);
+    const preferred = (keys.geminiModel || 'gemini-2.5-flash').trim();
+    const models = [...new Set([preferred, 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.5-flash-lite'].filter(Boolean))];
+    const payload = JSON.stringify({
+      contents: [{
+        parts: [
+          { text: prompt },
+          { inline_data: { mime_type: 'image/jpeg', data: base64Info } }
+        ]
+      }],
+      generationConfig: { temperature: 0.95, maxOutputTokens: 1024, responseMimeType: 'application/json' }
+    });
+
+    const startIdx = healthyGeminiIdx % pool.length;
+    let lastErr = null;
+    for (let offset = 0; offset < pool.length; offset++) {
+      const idx = (startIdx + offset) % pool.length;
+      const apiKey = pool[idx];
+      for (const m of models) {
+        const safeModel = m.replace(/[^a-zA-Z0-9._-]/g, '');
+        try {
+          const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${safeModel}:generateContent`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+            body: payload
+          });
+          const j = await r.json();
+          if (!r.ok) {
+            lastErr = new Error(j?.error?.message || `Gemini HTTP ${r.status}`);
+            if (r.status === 404) continue;
+            break;
+          }
+          const parts = j.candidates?.[0]?.content?.parts || [];
+          const txt = parts.filter(p => !p.thought).map(p => p.text || '').join('').trim();
+          const cleaned = txt.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/, '').trim();
+          const parsed = JSON.parse(cleaned);
+          healthyGeminiIdx = idx;
+
+          // Guarantee required keywords appear inside Description AND Keywords
+          let desc = String(parsed.description || '').trim();
+          const missingInDesc = reqKws.filter(kw => !desc.toLowerCase().includes(kw.toLowerCase()));
+          if (missingInDesc.length) {
+            const suffix = ' | ' + missingInDesc.join(', ');
+            desc = (desc.length + suffix.length <= 500)
+              ? desc + suffix
+              : desc.slice(0, Math.max(80, 500 - suffix.length)).trimEnd() + suffix;
+          }
+          const modelKws = Array.isArray(parsed.keywords) ? parsed.keywords.map(k => String(k).replace(/^#/, '').trim()).filter(Boolean) : [];
+          const seen = new Set();
+          const mergedKws = [];
+          for (const k of [...reqKws, ...modelKws]) {
+            const low = k.toLowerCase();
+            if (!seen.has(low)) { seen.add(low); mergedKws.push(k); }
+          }
+
+          return {
+            title: String(parsed.title || parsed.detectedSubject || '').slice(0, 100),
+            description: desc.slice(0, 500),
+            board: (opts.board || state.settings.defaultBoard || '').trim() || String(parsed.pinterestBoard || parsed.category || 'Curated Finds'),
+            keywords: mergedKws.join(', ')
+          };
+        } catch (e) {
+          lastErr = e;
+          break;
+        }
+      }
+    }
+    throw new Error(`${lastErr?.message || 'Gemini failed'} (tried all ${pool.length} keys)`);
+  }
+
+  async function pinToBase64Jpeg(pin) {
+    const src = pin.dataUrl || pin.mediaUrl;
+    if (!src) throw new Error('No image data available for this pin.');
+    const img = await new Promise((resolve, reject) => {
+      const i = new Image();
+      i.crossOrigin = 'anonymous';
+      i.onload = () => resolve(i);
+      i.onerror = () => reject(new Error('Could not load image (check CORS or re-upload locally).'));
+      i.src = src;
+    });
+    const maxEdge = 768;
+    let w = img.naturalWidth, h = img.naturalHeight;
+    if (Math.max(w, h) > maxEdge) {
+      const s = maxEdge / Math.max(w, h);
+      w = Math.max(1, Math.round(w * s)); h = Math.max(1, Math.round(h * s));
+    }
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    c.getContext('2d').drawImage(img, 0, 0, w, h);
+    return c.toDataURL('image/jpeg', 0.78).split(',')[1];
+  }
+
+  // ==================== PINS PIPELINE ====================
+  async function ingestImageFile(file, origin = 'PIN') {
+    const img = await fileToImage(file);
+    const { blob, width, height, dataUrl } = await convertImageToWebpBlob(img, state.settings.webpQuality, state.settings.webpMaxEdge);
+    let mediaUrl = '', status = 'pending', errMsg = '', viewerUrl = '';
+
+    const wdEntry = {
+      id: Date.now() + Math.random(),
+      filename: file.name.replace(/\.[^.]+$/, '') + '.webp',
+      origBytes: file.size,
+      webpBytes: blob.size,
+      w, h,
+      origin,
+      dataUrl,
+      mediaUrl: '',
+      error: ''
+    };
+
+    if (state.settings.autoUpload) {
+      try {
+        const up = await uploadToActiveHost(blob, file.name);
+        mediaUrl = up.directUrl;
+        viewerUrl = up.viewerUrl;
+        wdEntry.mediaUrl = mediaUrl;
+      } catch (e) {
+        errMsg = e.message;
+        wdEntry.error = e.message;
+      }
+    }
+    state.webDrop.unshift(wdEntry);
+    state.webDrop = state.webDrop.slice(0, 60);
+
+    state.pins.unshift({
+      id: String(Date.now() + Math.floor(Math.random() * 100000)),
+      filename: wdEntry.filename,
+      origin,
+      dataUrl,
+      mediaUrl,
+      viewerUrl,
+      title: '',
+      description: '',
+      board: state.settings.defaultBoard || '',
+      link: state.settings.defaultLink || '',
+      keywords: '',
+      publishDate: '',
+      status,
+      error: errMsg
+    });
+    saveState();
+    renderPins();
+    renderWebDrop();
+  }
+
+  document.getElementById('pinFileInput').addEventListener('change', async (e) => {
+    const files = [...e.target.files];
+    e.target.value = '';
+    if (!files.length) return;
+    const wrap = document.getElementById('pinProgressWrap');
+    const txt = document.getElementById('pinProgressText');
+    const bar = document.getElementById('pinProgressBar');
+    wrap.classList.remove('hidden');
+    for (let i = 0; i < files.length; i++) {
+      txt.textContent = `Converting WebP & uploading ${i + 1}/${files.length}…`;
+      bar.style.width = `${Math.round((i / files.length) * 100)}%`;
+      try { await ingestImageFile(files[i], 'PIN'); } catch (err) { toast(err.message); }
+    }
+    wrap.classList.add('hidden');
+    toast(`Added ${files.length} image(s) to Pins!`);
+  });
+
+  // Paste URLs (skips WebP/host upload)
+  const urlsDialog = document.getElementById('urlsDialog');
+  document.getElementById('openUrlsModalBtn').addEventListener('click', () => urlsDialog.showModal());
+  document.getElementById('closeUrlsDialog').addEventListener('click', () => urlsDialog.close());
+  document.getElementById('importUrlsBtn').addEventListener('click', () => {
+    const raw = document.getElementById('urlsTextarea').value;
+    const destLink = document.getElementById('urlsDestLink').value.trim();
+    const matches = raw.match(/https?:\/\/[^\s"'<>]+/gi) || [];
+    const unique = [...new Set(matches.filter(isSafeUrl))];
+    if (!unique.length) return toast('No valid http(s) URLs found.');
+    unique.forEach(u => {
+      state.pins.unshift({
+        id: String(Date.now() + Math.floor(Math.random() * 1000000)),
+        filename: u.split('/').pop()?.split('?')[0] || 'url_pin',
+        origin: 'URL',
+        dataUrl: '',
+        mediaUrl: u,
+        title: '', description: '',
+        board: state.settings.defaultBoard || '',
+        link: isSafeUrl(destLink) ? destLink : (state.settings.defaultLink || ''),
+        keywords: '', publishDate: '', status: 'pending', error: ''
+      });
+    });
+    saveState();
+    renderPins();
+    urlsDialog.close();
+    document.getElementById('urlsTextarea').value = '';
+    toast(`Imported ${unique.length} direct URL pin(s) (skipped WebDrop/upload).`);
+  });
+
+  // Pre-Analyze Dialog + 3x Parallel Batch Analysis + 5-min Auto-Retry
+  let autoRetryTimer = null;
+  let autoRetryTick = null;
+  let autoRetryTargetMs = 0;
+
+  function clearAutoRetry() {
+    if (autoRetryTimer) clearTimeout(autoRetryTimer);
+    if (autoRetryTick) clearInterval(autoRetryTick);
+    autoRetryTimer = null; autoRetryTick = null; autoRetryTargetMs = 0;
+    document.getElementById('autoRetryBanner').classList.add('hidden');
+  }
+  function scheduleAutoRetry(failedCount) {
+    if (!state.settings.autoRetry || failedCount <= 0) return clearAutoRetry();
+    clearAutoRetry();
+    autoRetryTargetMs = Date.now() + 5 * 60 * 1000;
+    const banner = document.getElementById('autoRetryBanner');
+    const txtEl = document.getElementById('autoRetryText');
+    const subEl = document.getElementById('autoRetrySub');
+    banner.classList.remove('hidden');
+    subEl.textContent = `${failedCount} failed pin(s) will retry automatically`;
+    const tick = () => {
+      const rem = Math.max(0, Math.ceil((autoRetryTargetMs - Date.now()) / 1000));
+      const m = Math.floor(rem / 60), s = String(rem % 60).padStart(2, '0');
+      txtEl.textContent = `Auto-retry in ${m}:${s}`;
+    };
+    tick();
+    autoRetryTick = setInterval(tick, 1000);
+    autoRetryTimer = setTimeout(() => {
+      clearAutoRetry();
+      runBatchAnalysis({ retryOnly: true });
+    }, 5 * 60 * 1000);
+  }
+  document.getElementById('cancelAutoRetryBtn').addEventListener('click', () => {
+    clearAutoRetry();
+    toast('Auto-retry cancelled.');
+  });
+  document.getElementById('retryFailedNowBtn').addEventListener('click', () => {
+    clearAutoRetry();
+    runBatchAnalysis({ retryOnly: true });
+  });
+
+  async function runBatchAnalysis({ batchName, board, style, keywords, link, retryOnly = false } = {}) {
+    const targets = retryOnly
+      ? state.pins.filter(p => p.status === 'error')
+      : state.pins.filter(p => p.status !== 'ready');
+    if (!targets.length) return toast(retryOnly ? 'No failed pins to retry.' : 'All pins are already analyzed (or add pins first).');
+    if (!(keys.geminiKeys || []).length) {
+      toast('Add at least one Gemini API key in Settings → API → Gemini AI.');
+      return;
+    }
+    clearAutoRetry();
+    cancelAnalyzeFlag = false;
+    const assignedBatch = retryOnly ? null : (batchName || `Analyze ${state.settings.batchSeq || 1}`).trim();
+    if (!retryOnly) {
+      state.settings.batchSeq = (state.settings.batchSeq || 1) + 1;
+      state.settings.lastStylePrompt = (style || '').trim();
+      state.settings.lastRequiredKeywords = (keywords || '').trim();
+      saveState();
+    }
+    const wrap = document.getElementById('pinProgressWrap');
+    const txt = document.getElementById('pinProgressText');
+    const bar = document.getElementById('pinProgressBar');
+    wrap.classList.remove('hidden');
+    let ok = 0, fail = 0, done = 0, cursor = 0;
+    const total = targets.length;
+    const workers = Math.min(3, total);
+    txt.textContent = `${retryOnly ? 'Retrying' : 'Analyzing'} 0/${total} (3x parallel)…`;
+    bar.style.width = '0%';
+
+    async function runWorker() {
+      while (!cancelAnalyzeFlag) {
+        const idx = cursor++;
+        if (idx >= total) break;
+        const p = targets[idx];
+        if (!retryOnly && assignedBatch) p.batchName = assignedBatch;
+        if (!retryOnly && link && isSafeUrl(link)) p.link = link;
+        try {
+          const res = await callGeminiWithRotation(p, {
+            board: retryOnly ? p.board : board,
+            style: retryOnly ? state.settings.lastStylePrompt : style,
+            keywords: retryOnly ? state.settings.lastRequiredKeywords : keywords
+          });
+          p.title = res.title; p.description = res.description; p.board = res.board;
+          p.keywords = res.keywords; p.status = 'ready'; p.error = ''; ok++;
+        } catch (e) {
+          p.status = 'error'; p.error = e.message; fail++;
+        }
+        done++;
+        txt.textContent = `${retryOnly ? 'Retrying' : 'Analyzing'} ${done}/${total} (3x parallel)…`;
+        bar.style.width = `${Math.round((done / total) * 100)}%`;
+        saveState(); renderPins(); renderCsvPreview();
+      }
+    }
+    await Promise.all(Array.from({ length: workers }, () => runWorker()));
+    wrap.classList.add('hidden');
+    if (fail > 0 && state.settings.autoRetry) {
+      scheduleAutoRetry(fail);
+      toast(`${ok} ready, ${fail} failed — auto-retry scheduled in 5 min!`);
+    } else {
+      toast(`Done! ${ok} ready${fail ? `, ${fail} failed` : ''}.`);
+    }
+  }
+
+  const paDialog = document.getElementById('preAnalyzeDialog');
+  document.getElementById('cancelAnalyzeBtn').addEventListener('click', () => { cancelAnalyzeFlag = true; });
+  document.getElementById('analyzeAllBtn').addEventListener('click', () => {
+    const targets = state.pins.filter(p => p.status !== 'ready');
+    if (!targets.length) return toast('All pins are already analyzed (or add pins first).');
+    document.getElementById('paBatchName').value = `Analyze ${state.settings.batchSeq || 1}`;
+    document.getElementById('paBoard').value = state.settings.defaultBoard || '';
+    document.getElementById('paStyle').value = state.settings.lastStylePrompt || '';
+    document.getElementById('paKeywords').value = state.settings.lastRequiredKeywords || '';
+    document.getElementById('paLink').value = state.settings.defaultLink || '';
+    paDialog.showModal();
+  });
+  document.getElementById('closePaDialog').addEventListener('click', () => paDialog.close());
+  document.getElementById('confirmPaBtn').addEventListener('click', () => {
+    const opts = {
+      batchName: document.getElementById('paBatchName').value.trim(),
+      board: document.getElementById('paBoard').value.trim(),
+      style: document.getElementById('paStyle').value.trim(),
+      keywords: document.getElementById('paKeywords').value.trim(),
+      link: document.getElementById('paLink').value.trim()
+    };
+    paDialog.close();
+    runBatchAnalysis(opts);
+  });
+
+  document.getElementById('pinFilterChips').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-filter]');
+    if (!btn) return;
+    pinFilter = btn.dataset.filter;
+    document.querySelectorAll('#pinFilterChips .chip').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    renderPins();
+  });
+  document.getElementById('clearPinsBtn').addEventListener('click', () => {
+    if (!state.pins.length || !confirm('Clear all pins from this browser?')) return;
+    state.pins = []; saveState(); renderPins();
+  });
+
+  function renderPins() {
+    const pendingCnt = state.pins.filter(p => p.status !== 'ready').length;
+    document.getElementById('analyzeAllBtn').textContent = `Analyze All (${pendingCnt})`;
+    const list = state.pins.filter(p => pinFilter === 'all' || p.status === pinFilter);
+    const el = document.getElementById('pinsList');
+    if (!list.length) {
+      el.innerHTML = `<div class="muted" style="padding:16px;text-align:center">No pins here yet. Upload photos, paste URLs, or convert in ArtKit.</div>`;
+      return;
+    }
+    el.innerHTML = list.map(p => {
+      const thumb = esc(p.dataUrl || (isSafeUrl(p.mediaUrl) ? p.mediaUrl : ''));
+      const statusBadge = p.status === 'ready'
+        ? `<span class="pill accent">Ready</span>`
+        : p.status === 'error'
+          ? `<span class="pill" style="background:var(--danger-soft);color:var(--danger)">Error</span>`
+          : `<span class="pill">Pending</span>`;
+      return `<div class="pin-card" data-pinid="${esc(p.id)}">
+        <img class="pin-thumb" src="${thumb}" alt="Pin preview" />
+        <div style="min-width:0">
+          <div class="row" style="gap:6px;margin-bottom:4px">
+            <span class="pill">${esc(p.origin)}</span>${statusBadge}
+            ${p.publishDate ? `<span class="pill">${esc(p.publishDate.replace('T', ' ').slice(0, 16))}</span>` : ''}
+          </div>
+          <div class="pin-title">${esc(p.title || p.filename)}</div>
+          <div class="pin-desc">${esc(p.description || (p.error ? p.error : 'Tap Analyze to generate title & description.'))}</div>
+          <div class="muted" style="font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+            ${p.board ? `Board: ${esc(p.board)} • ` : ''}${p.mediaUrl ? esc(p.mediaUrl) : 'No host URL yet'}
+          </div>
+          <div class="row" style="margin-top:8px;gap:6px">
+            <button class="btn" style="min-height:32px;padding:3px 10px" data-act="analyze">Analyze</button>
+            <button class="btn" style="min-height:32px;padding:3px 10px" data-act="edit">Edit</button>
+            <button class="btn btn-danger" style="min-height:32px;padding:3px 10px" data-act="delete">Delete</button>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  document.getElementById('pinsList').addEventListener('click', async (e) => {
+    const actBtn = e.target.closest('button[data-act]');
+    if (!actBtn) return;
+    const card = actBtn.closest('.pin-card');
+    const pin = state.pins.find(p => p.id === card?.dataset.pinid);
+    if (!pin) return;
+    const act = actBtn.dataset.act;
+    if (act === 'delete') {
+      state.pins = state.pins.filter(p => p.id !== pin.id);
+      saveState(); renderPins();
+    } else if (act === 'edit') {
+      document.getElementById('editPinId').value = pin.id;
+      document.getElementById('editPinTitle').value = pin.title;
+      document.getElementById('editPinDesc').value = pin.description;
+      document.getElementById('editPinBoard').value = pin.board;
+      document.getElementById('editPinMediaUrl').value = pin.mediaUrl;
+      document.getElementById('editPinLink').value = pin.link;
+      document.getElementById('editPinKeywords').value = pin.keywords;
+      document.getElementById('editPinDate').value = pin.publishDate;
+      document.getElementById('editPinDialog').showModal();
+    } else if (act === 'analyze') {
+      actBtn.disabled = true; actBtn.textContent = '…';
+      try {
+        const res = await callGeminiWithRotation(pin);
+        pin.title = res.title; pin.description = res.description; pin.board = res.board;
+        pin.keywords = res.keywords; pin.status = 'ready'; pin.error = '';
+        toast('Pin analyzed!');
+      } catch (err) {
+        pin.status = 'error'; pin.error = err.message; toast(err.message);
+      }
+      saveState(); renderPins();
+    }
+  });
+
+  document.getElementById('closeEditDialog').addEventListener('click', () => document.getElementById('editPinDialog').close());
+  document.getElementById('saveEditPinBtn').addEventListener('click', () => {
+    const id = document.getElementById('editPinId').value;
+    const pin = state.pins.find(p => p.id === id);
+    if (!pin) return;
+    pin.title = document.getElementById('editPinTitle').value.trim();
+    pin.description = document.getElementById('editPinDesc').value.trim();
+    pin.board = document.getElementById('editPinBoard').value.trim();
+    const mUrl = document.getElementById('editPinMediaUrl').value.trim();
+    if (!mUrl || isSafeUrl(mUrl)) pin.mediaUrl = mUrl;
+    const dLink = document.getElementById('editPinLink').value.trim();
+    if (!dLink || isSafeUrl(dLink)) pin.link = dLink;
+    pin.keywords = document.getElementById('editPinKeywords').value.trim();
+    pin.publishDate = document.getElementById('editPinDate').value.trim();
+    if (pin.title) pin.status = 'ready';
+    saveState(); renderPins();
+    document.getElementById('editPinDialog').close();
+  });
+
+  // ==================== ARTKIT (3 B&W CONVERTERS + BULK) ====================
+  document.getElementById('artModeChips').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-artmode]');
+    if (!b) return;
+    artMode = b.dataset.artmode;
+    document.querySelectorAll('#artModeChips .chip').forEach(c => c.classList.remove('active'));
+    b.classList.add('active');
+    document.getElementById('artSinglePanel').classList.toggle('hidden', artMode === 'bulk');
+    document.getElementById('artBulkPanel').classList.toggle('hidden', artMode !== 'bulk');
+    document.getElementById('artColoringControls').classList.toggle('hidden', artMode !== 'coloring');
+    document.getElementById('artDotControls').classList.toggle('hidden', artMode !== 'dot');
+    document.getElementById('artPixelControls').classList.toggle('hidden', artMode !== 'pixel');
+  });
+  document.getElementById('edgeThresh').addEventListener('input', e => document.getElementById('edgeThreshVal').textContent = e.target.value);
+  document.getElementById('dotSpace').addEventListener('input', e => document.getElementById('dotSpaceVal').textContent = e.target.value);
+  document.getElementById('pixCols').addEventListener('input', e => document.getElementById('pixColsVal').textContent = e.target.value);
+
+  function renderArtToCanvas(img, mode, canvas) {
+    const maxEdge = 1200;
+    let w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+    if (Math.max(w, h) > maxEdge) {
+      const s = maxEdge / Math.max(w, h);
+      w = Math.max(1, Math.round(w * s)); h = Math.max(1, Math.round(h * s));
+    }
+    canvas.width = w; canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
+
+    const tmp = document.createElement('canvas'); tmp.width = w; tmp.height = h;
+    const tctx = tmp.getContext('2d'); tctx.drawImage(img, 0, 0, w, h);
+    const src = tctx.getImageData(0, 0, w, h).data;
+    const gray = new Float32Array(w * h);
+    for (let i = 0; i < w * h; i++) gray[i] = src[i * 4] * 0.299 + src[i * 4 + 1] * 0.587 + src[i * 4 + 2] * 0.114;
+
+    if (mode === 'coloring') {
+      const th = Number(document.getElementById('edgeThresh').value || 42);
+      const out = ctx.createImageData(w, h);
+      for (let y = 1; y < h - 1; y++) {
+        for (let x = 1; x < w - 1; x++) {
+          const i = y * w + x;
+          const gx = -gray[i - w - 1] + gray[i - w + 1] - 2 * gray[i - 1] + 2 * gray[i + 1] - gray[i + w - 1] + gray[i + w + 1];
+          const gy = -gray[i - w - 1] - 2 * gray[i - w] - gray[i - w + 1] + gray[i + w - 1] + 2 * gray[i + w] + gray[i + w + 1];
+          const mag = Math.hypot(gx, gy);
+          const v = mag > th ? 18 : 255;
+          const o = i * 4; out.data[o] = v; out.data[o + 1] = v; out.data[o + 2] = v; out.data[o + 3] = 255;
+        }
+      }
+      ctx.putImageData(out, 0, 0);
+    } else if (mode === 'dot') {
+      const step = Number(document.getElementById('dotSpace').value || 10);
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#111';
+      for (let y = step; y < h - step; y += step) {
+        for (let x = step; x < w - step; x += step) {
+          const i = y * w + x;
+          const gx = Math.abs(gray[i + 1] - gray[i - 1]);
+          const gy = Math.abs(gray[i + w] - gray[i - w]);
+          const edge = gx + gy;
+          if (edge > 28) {
+            ctx.beginPath(); ctx.arc(x, y, Math.max(1.2, Math.min(2.6, step * 0.2)), 0, Math.PI * 2); ctx.fill();
+          }
+        }
+      }
+    } else {
+      // Pixel Grid Converter (B&W numbered converter ONLY — no interactive painting)
+      const cols = Number(document.getElementById('pixCols').value || 36);
+      const shape = document.getElementById('pixShape').value || 'square';
+      const cell = w / cols;
+      const rows = Math.max(1, Math.round(h / cell));
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = '#c4c4cc'; ctx.lineWidth = Math.max(0.8, cell * 0.045);
+      ctx.font = `bold ${Math.max(8, Math.floor(cell * 0.42))}px sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const cx = Math.min(w - 1, Math.floor((c + 0.5) * cell));
+          const cy = Math.min(h - 1, Math.floor((r + 0.5) * cell));
+          const lum = gray[cy * w + cx];
+          const toneNum = Math.min(9, Math.max(1, Math.ceil((255 - lum) / 28)));
+          const x = c * cell, y = r * cell;
+          if (shape === 'circle') {
+            ctx.beginPath(); ctx.arc(x + cell / 2, y + cell / 2, cell * 0.46, 0, Math.PI * 2); ctx.stroke();
+          } else {
+            ctx.strokeRect(x, y, cell, cell);
+          }
+          if (cell >= 14) {
+            ctx.fillStyle = '#444';
+            ctx.fillText(String(toneNum), x + cell / 2, y + cell / 2 + 0.5);
+          }
+        }
+      }
+    }
+  }
+
+  document.getElementById('artSingleInput').addEventListener('change', async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    artSourceImg = await fileToImage(f);
+    toast('Photo loaded — tap Convert B&W.');
+  });
+  document.getElementById('artConvertBtn').addEventListener('click', () => {
+    if (!artSourceImg) return toast('Pick an image first.');
+    const canvas = document.getElementById('artCanvas');
+    renderArtToCanvas(artSourceImg, artMode, canvas);
+    canvas.classList.remove('hidden');
+    artHasOutput = true;
+    document.getElementById('artDownloadPngBtn').disabled = false;
+    document.getElementById('artSendPinBtn').disabled = false;
+  });
+  document.getElementById('artDownloadPngBtn').addEventListener('click', () => {
+    if (!artHasOutput) return;
+    const a = document.createElement('a');
+    a.download = `pinpulse_${artMode}_${Date.now()}.png`;
+    a.href = document.getElementById('artCanvas').toDataURL('image/png');
+    a.click();
+  });
+  document.getElementById('artSendPinBtn').addEventListener('click', async () => {
+    if (!artHasOutput) return;
+    const blob = await new Promise(res => document.getElementById('artCanvas').toBlob(res, 'image/png'));
+    const f = new File([blob], `artkit_${artMode}_${Date.now()}.png`, { type: 'image/png' });
+    await ingestImageFile(f, 'ARTKIT');
+    toast('ArtKit B&W sent to Pins!');
+  });
+
+  // Bulk B&W Converter
+  document.getElementById('runBulkBtn').addEventListener('click', async () => {
+    const files = [...document.getElementById('bulkFileInput').files].slice(0, 20);
+    if (!files.length) return toast('Pick up to 20 images first.');
+    const mode = document.getElementById('bulkModeSelect').value;
+    const sendPins = document.getElementById('bulkSendToPins').checked;
+    const dlAll = document.getElementById('bulkDownloadAll').checked;
+    const wrap = document.getElementById('bulkProgressWrap');
+    const txt = document.getElementById('bulkProgressText');
+    const bar = document.getElementById('bulkProgressBar');
+    wrap.classList.remove('hidden');
+    const offCanvas = document.createElement('canvas');
+    let ok = 0;
+    for (let i = 0; i < files.length; i++) {
+      txt.textContent = `Converting ${i + 1}/${files.length} (${mode})…`;
+      bar.style.width = `${Math.round((i / files.length) * 100)}%`;
+      try {
+        const img = await fileToImage(files[i]);
+        renderArtToCanvas(img, mode, offCanvas);
+        const blob = await new Promise(res => offCanvas.toBlob(res, 'image/png'));
+        const name = files[i].name.replace(/\.[^.]+$/, '') + `_${mode}.png`;
+        if (dlAll) {
+          const a = document.createElement('a'); a.download = name; a.href = URL.createObjectURL(blob); a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        }
+        if (sendPins) {
+          await ingestImageFile(new File([blob], name, { type: 'image/png' }), 'ARTKIT');
+        }
+        ok++;
+      } catch {}
+    }
+    wrap.classList.add('hidden');
+    document.getElementById('bulkSummary').textContent = `Finished ${ok}/${files.length} image(s) converted to ${mode.toUpperCase()} B&W.`;
+    toast(`Bulk converted ${ok} image(s)!`);
+  });
+
+  // ==================== SCHEDULE & CSV ====================
+  function syncScheduleInputs() {
+    document.getElementById('schedStartDate').value = state.settings.startDate;
+    document.getElementById('schedPerDay').value = state.settings.postsPerDay;
+    document.getElementById('schedSlots').value = state.settings.timeSlots;
+    document.getElementById('schedJitterMins').value = state.settings.jitterMinutes;
+    document.getElementById('schedJitterEnabled').checked = !!state.settings.jitterEnabled;
+    document.getElementById('schedUtc').checked = !!state.settings.useUtc;
+    document.getElementById('schedDefaultBoard').value = state.settings.defaultBoard || '';
+    document.getElementById('schedDefaultLink').value = state.settings.defaultLink || '';
+  }
+  ['schedStartDate','schedPerDay','schedSlots','schedJitterMins','schedJitterEnabled','schedUtc','schedDefaultBoard','schedDefaultLink'].forEach(id => {
+    document.getElementById(id).addEventListener('change', () => {
+      state.settings.startDate = document.getElementById('schedStartDate').value;
+      state.settings.postsPerDay = Math.max(1, Number(document.getElementById('schedPerDay').value || 3));
+      state.settings.timeSlots = document.getElementById('schedSlots').value;
+      state.settings.jitterMinutes = Math.max(0, Math.min(45, Number(document.getElementById('schedJitterMins').value || 12)));
+      state.settings.jitterEnabled = document.getElementById('schedJitterEnabled').checked;
+      state.settings.useUtc = document.getElementById('schedUtc').checked;
+      state.settings.defaultBoard = document.getElementById('schedDefaultBoard').value.trim();
+      state.settings.defaultLink = document.getElementById('schedDefaultLink').value.trim();
+      saveState(); renderCsvPreview();
+    });
+  });
+
+  document.getElementById('autoScheduleBtn').addEventListener('click', () => {
+    const slots = state.settings.timeSlots.split(',').map(s => s.trim()).filter(s => /^\d{1,2}:\d{2}$/.test(s));
+    if (!slots.length) return toast('Enter valid HH:MM time slots.');
+    const baseDate = new Date((state.settings.startDate || new Date().toISOString().slice(0, 10)) + 'T00:00:00');
+    const perDay = Math.max(1, Math.min(slots.length, state.settings.postsPerDay || slots.length));
+    const jit = state.settings.jitterEnabled ? (state.settings.jitterMinutes || 12) : 0;
+
+    state.pins.forEach((p, idx) => {
+      const dayOff = Math.floor(idx / perDay);
+      const slotStr = slots[idx % perDay];
+      const [hh, mm] = slotStr.split(':').map(Number);
+      const dt = new Date(baseDate.getTime() + dayOff * 86400000);
+      dt.setHours(hh, mm, 0, 0);
+      if (jit > 0) {
+        const delta = Math.floor(Math.random() * (jit * 2 + 1)) - jit;
+        dt.setMinutes(dt.getMinutes() + delta);
+      }
+      const pad = n => String(n).padStart(2, '0');
+      if (state.settings.useUtc) {
+        p.publishDate = `${dt.getUTCFullYear()}-${pad(dt.getUTCMonth() + 1)}-${pad(dt.getUTCDate())}T${pad(dt.getUTCHours())}:${pad(dt.getUTCMinutes())}:00`;
+      } else {
+        p.publishDate = `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}T${pad(dt.getHours())}:${pad(dt.getMinutes())}:00`;
+      }
+      if (!p.board && state.settings.defaultBoard) p.board = state.settings.defaultBoard;
+      if (!p.link && isSafeUrl(state.settings.defaultLink)) p.link = state.settings.defaultLink;
+    });
+    saveState(); renderPins(); renderCsvPreview();
+    toast('Assigned randomized human-like schedule!');
+  });
+
+  function formatIsoFromDate(dt) {
+    const pad = n => String(n).padStart(2, '0');
+    if (state.settings.useUtc) {
+      return `${dt.getUTCFullYear()}-${pad(dt.getUTCMonth() + 1)}-${pad(dt.getUTCDate())}T${pad(dt.getUTCHours())}:${pad(dt.getUTCMinutes())}:00`;
+    }
+    return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}T${pad(dt.getHours())}:${pad(dt.getMinutes())}:00`;
+  }
+
+  function scheduleBatchOnceAWeek(batchPins, dayOffset = 0) {
+    const slots = state.settings.timeSlots.split(',').map(s => s.trim()).filter(s => /^\d{1,2}:\d{2}$/.test(s));
+    const slotStr = slots[0] || '10:00';
+    const [hh, mm] = slotStr.split(':').map(Number);
+    const baseDate = new Date((state.settings.startDate || new Date().toISOString().slice(0, 10)) + 'T00:00:00');
+    const jit = state.settings.jitterEnabled ? (state.settings.jitterMinutes || 12) : 0;
+    batchPins.forEach((p, idx) => {
+      const dt = new Date(baseDate.getTime() + (dayOffset + idx * 7) * 86400000);
+      dt.setHours(hh, mm, 0, 0);
+      if (jit > 0) {
+        const delta = Math.floor(Math.random() * (jit * 2 + 1)) - jit;
+        dt.setMinutes(dt.getMinutes() + delta);
+      }
+      p.publishDate = formatIsoFromDate(dt);
+      if (!p.board && state.settings.defaultBoard) p.board = state.settings.defaultBoard;
+      if (!p.link && isSafeUrl(state.settings.defaultLink)) p.link = state.settings.defaultLink;
+    });
+  }
+
+  document.getElementById('weeklyScheduleBtn').addEventListener('click', () => {
+    if (!state.pins.length) return toast('Add pins first.');
+    const batchNames = [...new Set(state.pins.map(p => p.batchName || 'Default'))];
+    batchNames.forEach((bn, bi) => {
+      scheduleBatchOnceAWeek(state.pins.filter(p => (p.batchName || 'Default') === bn), bi % 7);
+    });
+    saveState(); renderPins(); renderCsvPreview();
+    toast('All batches set to Post Only Once a Week (7 days apart)!');
+  });
+
+  function renderBatchWeeklyList() {
+    const box = document.getElementById('batchWeeklyList');
+    if (!box) return;
+    const batchNames = [...new Set(state.pins.map(p => p.batchName).filter(Boolean))];
+    if (!batchNames.length) {
+      box.innerHTML = `<div class="muted">Run Analyze to create batches (Analyze 1, Analyze 2…).</div>`;
+      return;
+    }
+    box.innerHTML = batchNames.map((bn, i) => {
+      const cnt = state.pins.filter(p => p.batchName === bn).length;
+      return `<div class="row-between" style="padding:10px 12px;border:1px solid var(--border);border-radius:12px;margin-bottom:8px;background:var(--surface-2)">
+        <div><strong>${esc(bn)}</strong> <span class="muted">• ${cnt} pin(s)</span></div>
+        <button class="btn" data-weekly-batch="${esc(bn)}" data-offset="${i % 7}" type="button" style="min-height:34px;padding:4px 12px">Post 1/Week</button>
+      </div>`;
+    }).join('');
+  }
+  document.getElementById('batchWeeklyList').addEventListener('click', e => {
+    const b = e.target.closest('button[data-weekly-batch]');
+    if (!b) return;
+    const bn = b.dataset.weeklyBatch;
+    const offset = Number(b.dataset.offset || 0);
+    scheduleBatchOnceAWeek(state.pins.filter(p => p.batchName === bn), offset);
+    saveState(); renderPins(); renderCsvPreview();
+    toast(`${bn} set to Post 1/Week!`);
+  });
+
+  document.getElementById('autoRetryToggle').addEventListener('change', e => {
+    state.settings.autoRetry = e.target.checked;
+    if (!e.target.checked) clearAutoRetry();
+    saveState();
+  });
+
+  function csvCell(v) {
+    const s = String(v ?? '').replace(/\r?\n/g, ' ');
+    return `"${s.replace(/"/g, '""')}"`;
+  }
+  function buildCsv() {
+    const header = ['Title', 'Media URL', 'Pinterest board', 'Thumbnail', 'Description', 'Link', 'Publish date', 'Keywords'];
+    const rows = state.pins.map(p => [
+      p.title, p.mediaUrl, p.board, '', p.description, p.link, p.publishDate, p.keywords
+    ].map(csvCell).join(','));
+    return [header.join(','), ...rows].join('\n');
+  }
+  function renderCsvPreview() {
+    const ready = state.pins.filter(p => p.title && isSafeUrl(p.mediaUrl)).length;
+    document.getElementById('csvAuditText').textContent = `${ready} of ${state.pins.length} pins fully CSV-ready (Title + valid Media URL)`;
+    document.getElementById('csvPreview').textContent = buildCsv();
+    renderBatchWeeklyList();
+  }
+  document.getElementById('downloadCsvBtn').addEventListener('click', () => {
+    const blob = new Blob([buildCsv()], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `pinpulse_bulk_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  });
+  document.getElementById('copyCsvBtn').addEventListener('click', async () => {
+    await navigator.clipboard.writeText(buildCsv());
+    toast('CSV copied to clipboard!');
+  });
+
+  // ==================== SETTINGS, LANGUAGE, API HUB & WEBDROP ====================
+  function renderLangChips() {
+    const box = document.getElementById('langChips');
+    box.innerHTML = LANGUAGES.map(l =>
+      `<button class="chip ${state.settings.copyLanguage === l.id ? 'active' : ''}" data-lang="${l.id}" type="button">${esc(l.label)}</button>`
+    ).join('');
+    const isHi = state.settings.copyLanguage === 'HINGLISH';
+    document.getElementById('hinglishMoodBox').classList.toggle('hidden', !isHi);
+    document.querySelectorAll('#hinglishMoodBox .chip').forEach(c => {
+      c.classList.toggle('active', c.dataset.mood === state.settings.hinglishMood);
+    });
+    document.getElementById('moodDesc').textContent = state.settings.hinglishMood === 'naughty'
+      ? 'Direct, unique human-style naughty Hinglish naming what is actually in the photo (saree, bikini, dress, etc.).'
+      : 'Warm, casual & friendly everyday Indian Hinglish.';
+    updateHeaderBadges();
+  }
+  document.getElementById('langChips').addEventListener('click', e => {
+    const b = e.target.closest('button[data-lang]'); if (!b) return;
+    state.settings.copyLanguage = b.dataset.lang;
+    saveState(); renderLangChips();
+  });
+  document.getElementById('hinglishMoodBox').addEventListener('click', e => {
+    const b = e.target.closest('button[data-mood]'); if (!b) return;
+    state.settings.hinglishMood = b.dataset.mood;
+    saveState(); renderLangChips();
+  });
+
+  // API Hub Tabs
+  document.getElementById('apiSubTabs').addEventListener('click', e => {
+    const b = e.target.closest('button[data-apitab]'); if (!b) return;
+    document.querySelectorAll('#apiSubTabs .chip').forEach(c => c.classList.remove('active'));
+    b.classList.add('active');
+    ['hosts','gemini','firebase'].forEach(t => {
+      document.getElementById('api-panel-' + t).classList.toggle('hidden', t !== b.dataset.apitab);
+    });
+  });
+
+  document.getElementById('revealKeysBtn').addEventListener('click', (e) => {
+    revealKeys = !revealKeys;
+    e.target.textContent = revealKeys ? 'Hide Keys' : 'Show Keys';
+    ['hostKeyInput','cloudPresetInput','geminiKeyInput','fbApiKeyInput','fbDebugTokenInput'].forEach(id => {
+      document.getElementById(id).type = revealKeys ? 'text' : 'password';
+    });
+    renderApiHub();
+  });
+
+  function renderApiHub() {
+    const active = state.settings.activeHost || 'IMGBB';
+    document.getElementById('hostProviderChips').innerHTML = HOSTS.map(h => {
+      const cnt = (keys[h.id] || []).length;
+      return `<button class="chip accent ${h.id === active ? 'active' : ''}" data-host="${h.id}" type="button">${esc(h.label)}${cnt ? ` (${cnt})` : ''}</button>`;
+    }).join('');
+    const hObj = HOSTS.find(h => h.id === active) || HOSTS[0];
+    const pool = keys[active] || [];
+    const banner = document.getElementById('hostStatusBanner');
+    banner.className = pool.length ? 'banner' : 'banner warn';
+    banner.textContent = pool.length
+      ? `${hObj.label}: ${pool.length} key(s) ready — quota hit hone par auto-switch hoga.`
+      : `${hObj.label}: ${hObj.hint}`;
+
+    const isCloud = active === 'CLOUDINARY';
+    document.getElementById('cloudinaryFields').classList.toggle('hidden', !isCloud);
+    document.getElementById('standardHostFields').classList.toggle('hidden', isCloud);
+    document.getElementById('gdriveFolderWrap').classList.toggle('hidden', active !== 'GOOGLE_DRIVE');
+    document.getElementById('gdriveFolderInput').value = keys.gdriveFolderId || '';
+
+    document.getElementById('cloudinaryChips').innerHTML = (keys.CLOUDINARY || []).map((k, i) =>
+      `<span class="key-chip">${esc(maskStr(k, i))}<button data-rmhost="CLOUDINARY" data-idx="${i}" type="button">×</button></span>`
+    ).join('');
+    document.getElementById('hostKeyChips').innerHTML = (keys[active] || []).map((k, i) =>
+      `<span class="key-chip">${esc(maskStr(k, i))}<button data-rmhost="${active}" data-idx="${i}" type="button">×</button></span>`
+    ).join('');
+    document.getElementById('geminiKeyChips').innerHTML = (keys.geminiKeys || []).map((k, i) =>
+      `<span class="key-chip">${esc(maskStr(k, i))}<button data-rmgem="${i}" type="button">×</button></span>`
+    ).join('');
+    document.getElementById('geminiModelInput').value = keys.geminiModel || 'gemini-2.5-flash';
+    document.getElementById('fbApiKeyInput').value = keys.firebase.apiKey || '';
+    document.getElementById('fbProjectInput').value = keys.firebase.projectId || '';
+    document.getElementById('fbAppIdInput').value = keys.firebase.appId || '';
+    document.getElementById('fbDebugTokenInput').value = keys.firebase.debugToken || '';
+    updateHeaderBadges();
+  }
+
+  document.getElementById('hostProviderChips').addEventListener('click', e => {
+    const b = e.target.closest('button[data-host]'); if (!b) return;
+    state.settings.activeHost = b.dataset.host;
+    saveState(); renderApiHub();
+  });
+  document.getElementById('addHostKeyBtn').addEventListener('click', () => {
+    const active = state.settings.activeHost;
+    const incoming = parsePool(document.getElementById('hostKeyInput').value);
+    if (!incoming.length) return;
+    keys[active] = [...new Set([...(keys[active] || []), ...incoming])];
+    document.getElementById('hostKeyInput').value = '';
+    saveKeys(); renderApiHub();
+    toast(`Added ${incoming.length} key(s) to ${active}!`);
+  });
+  document.getElementById('addCloudinaryPairBtn').addEventListener('click', () => {
+    const c = document.getElementById('cloudNameInput').value.trim();
+    const p = document.getElementById('cloudPresetInput').value.trim();
+    if (!c || !p) return toast('Enter both Cloud Name & Unsigned Upload Preset.');
+    keys.CLOUDINARY = [...new Set([...(keys.CLOUDINARY || []), `${c}|${p}`])];
+    document.getElementById('cloudNameInput').value = '';
+    document.getElementById('cloudPresetInput').value = '';
+    saveKeys(); renderApiHub();
+    toast('Added Cloudinary account!');
+  });
+  document.getElementById('gdriveFolderInput').addEventListener('change', e => {
+    keys.gdriveFolderId = e.target.value.trim(); saveKeys();
+  });
+  document.getElementById('addGeminiKeyBtn').addEventListener('click', () => {
+    const incoming = parsePool(document.getElementById('geminiKeyInput').value);
+    if (!incoming.length) return;
+    keys.geminiKeys = [...new Set([...(keys.geminiKeys || []), ...incoming])];
+    document.getElementById('geminiKeyInput').value = '';
+    saveKeys(); renderApiHub();
+    toast(`Added ${incoming.length} Gemini key(s)!`);
+  });
+  document.getElementById('geminiModelInput').addEventListener('change', e => {
+    keys.geminiModel = e.target.value.trim() || 'gemini-2.5-flash'; saveKeys();
+  });
+  document.getElementById('saveFirebaseCfgBtn').addEventListener('click', () => {
+    keys.firebase = {
+      apiKey: document.getElementById('fbApiKeyInput').value.trim(),
+      projectId: document.getElementById('fbProjectInput').value.trim(),
+      appId: document.getElementById('fbAppIdInput').value.trim(),
+      debugToken: document.getElementById('fbDebugTokenInput').value.trim()
+    };
+    saveKeys(); toast('Saved Firebase config locally!');
+  });
+  document.getElementById('tab-settings').addEventListener('click', e => {
+    const rmHost = e.target.closest('button[data-rmhost]');
+    if (rmHost) {
+      const p = rmHost.dataset.rmhost, i = Number(rmHost.dataset.idx);
+      keys[p].splice(i, 1); saveKeys(); renderApiHub(); return;
+    }
+    const rmGem = e.target.closest('button[data-rmgem]');
+    if (rmGem) {
+      keys.geminiKeys.splice(Number(rmGem.dataset.rmgem), 1); saveKeys(); renderApiHub();
+    }
+  });
+  document.getElementById('clearAllKeysBtn').addEventListener('click', () => {
+    if (!confirm('Clear ALL saved API keys & tokens from this browser?')) return;
+    keys = JSON.parse(JSON.stringify(defaultKeys));
+    saveKeys(); renderApiHub(); toast('Cleared all saved keys.');
+  });
+
+  // WebDrop Studio controls
+  document.getElementById('wdQuality').value = state.settings.webpQuality;
+  document.getElementById('wdQualityVal').textContent = state.settings.webpQuality;
+  document.getElementById('wdMaxEdge').value = String(state.settings.webpMaxEdge);
+  document.getElementById('autoUploadToggle').checked = !!state.settings.autoUpload;
+
+  document.getElementById('wdQuality').addEventListener('input', e => {
+    state.settings.webpQuality = Number(e.target.value);
+    document.getElementById('wdQualityVal').textContent = e.target.value;
+    saveState();
+  });
+  document.getElementById('wdMaxEdge').addEventListener('change', e => {
+    state.settings.webpMaxEdge = Number(e.target.value); saveState();
+  });
+  document.getElementById('autoUploadToggle').addEventListener('change', e => {
+    state.settings.autoUpload = e.target.checked; saveState();
+  });
+  document.getElementById('wdUploadInput').addEventListener('change', async e => {
+    const files = [...e.target.files]; e.target.value = '';
+    for (const f of files) {
+      const img = await fileToImage(f);
+      const { blob, width, height, dataUrl } = await convertImageToWebpBlob(img, state.settings.webpQuality, state.settings.webpMaxEdge);
+      const item = { id: Date.now() + Math.random(), filename: f.name.replace(/\.[^.]+$/, '') + '.webp', origBytes: f.size, webpBytes: blob.size, w: width, h: height, origin: 'WEBDROP', dataUrl, mediaUrl: '', error: '' };
+      try { const up = await uploadToActiveHost(blob, f.name); item.mediaUrl = up.directUrl; }
+      catch (err) { item.error = err.message; }
+      state.webDrop.unshift(item);
+    }
+    state.webDrop = state.webDrop.slice(0, 60);
+    saveState(); renderWebDrop(); toast(`Processed ${files.length} image(s)!`);
+  });
+  document.getElementById('wdLocalInput').addEventListener('change', async e => {
+    const files = [...e.target.files]; e.target.value = '';
+    for (const f of files) {
+      const img = await fileToImage(f);
+      const { blob, width, height, dataUrl } = await convertImageToWebpBlob(img, state.settings.webpQuality, state.settings.webpMaxEdge);
+      const outName = f.name.replace(/\.[^.]+$/, '') + '.webp';
+      const a = document.createElement('a'); a.download = outName; a.href = URL.createObjectURL(blob); a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      state.webDrop.unshift({ id: Date.now() + Math.random(), filename: outName, origBytes: f.size, webpBytes: blob.size, w: width, h: height, origin: 'WEBDROP', dataUrl, mediaUrl: '', error: '' });
+    }
+    state.webDrop = state.webDrop.slice(0, 60);
+    saveState(); renderWebDrop(); toast(`Downloaded ${files.length} WebP file(s)!`);
+  });
+  document.getElementById('clearWebDropBtn').addEventListener('click', () => {
+    state.webDrop = []; saveState(); renderWebDrop();
+  });
+
+  function renderWebDrop() {
+    const list = state.webDrop || [];
+    const live = list.filter(x => x.mediaUrl).length;
+    const savedBytes = list.reduce((acc, x) => acc + Math.max(0, (x.origBytes || 0) - (x.webpBytes || 0)), 0);
+    document.getElementById('wdStatCount').textContent = String(list.length);
+    document.getElementById('wdStatLive').textContent = String(live);
+    document.getElementById('wdStatSaved').textContent = fmtBytes(savedBytes);
+    const el = document.getElementById('wdHistoryList');
+    if (!list.length) {
+      el.innerHTML = `<div class="muted">No conversions yet.</div>`;
+      return;
+    }
+    el.innerHTML = list.slice(0, 20).map(w => `
+      <div class="row-between" style="padding:8px 0;border-bottom:1px solid var(--border)">
+        <div style="min-width:0;flex:1">
+          <div style="font-weight:600;font-size:13px">${esc(w.filename)} <span class="pill">${esc(w.origin)}</span></div>
+          <div class="muted" style="font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+            ${fmtBytes(w.origBytes)} → ${fmtBytes(w.webpBytes)} • ${esc(w.w)}×${esc(w.h)}
+            ${w.mediaUrl ? ' • ' + esc(w.mediaUrl) : w.error ? ' • ' + esc(w.error) : ''}
+          </div>
+        </div>
+        ${w.mediaUrl ? `<button class="btn" style="min-height:30px;padding:2px 10px" data-copy="${esc(w.mediaUrl)}" type="button">Copy URL</button>` : ''}
+      </div>`).join('');
+  }
+  document.getElementById('wdHistoryList').addEventListener('click', async e => {
+    const b = e.target.closest('button[data-copy]');
+    if (!b) return;
+    await navigator.clipboard.writeText(b.dataset.copy);
+    toast('Copied URL!');
+  });
+
+  // ==================== APP LOCK (SHA-256 + file:// Fallback, Default PIN 3618) ====================
+  const LOCK_KEY = 'pinpulse_web_lock_v1';
+  function pureJsSha256Hex(ascii) {
+    function rr(n, x) { return (x >>> n) | (x << (32 - n)); }
+    const mathPow = Math.pow, maxWord = mathPow(2, 32);
+    const k = [], hash = [];
+    let primeCounter = 0, isComposite = {};
+    for (let cand = 2; primeCounter < 64; cand++) {
+      if (!isComposite[cand]) {
+        for (let i = 0; i < 313; i += cand) isComposite[i] = cand;
+        hash[primeCounter] = (mathPow(cand, .5) * maxWord) | 0;
+        k[primeCounter++] = (mathPow(cand, 1 / 3) * maxWord) | 0;
+      }
+    }
+    const origLen = ascii.length * 8;
+    ascii += '\x80';
+    while (ascii.length % 64 - 56) ascii += '\x00';
+    const words = [];
+    for (let i = 0; i < ascii.length; i++) {
+      const j = ascii.charCodeAt(i);
+      words[i >> 2] |= j << ((3 - i) % 4) * 8;
+    }
+    words[words.length] = (origLen / maxWord) | 0;
+    words[words.length] = origLen;
+    for (let j = 0; j < words.length;) {
+      const w = words.slice(j, j += 16);
+      const oldHash = hash.slice(0);
+      for (let i = 0; i < 64; i++) {
+        const w15 = w[i - 15], w2 = w[i - 2];
+        const a = hash[0], e = hash[4];
+        const temp1 = hash[7] + (rr(6, e) ^ rr(11, e) ^ rr(25, e)) + ((e & hash[5]) ^ ((~e) & hash[6])) + k[i] +
+          (w[i] = (i < 16) ? w[i] : (w[i - 16] + (rr(7, w15) ^ rr(18, w15) ^ (w15 >>> 3)) + w[i - 7] + (rr(17, w2) ^ rr(19, w2) ^ (w2 >>> 10))) | 0);
+        const temp2 = (rr(2, a) ^ rr(13, a) ^ rr(22, a)) + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+        hash.unshift((temp1 + temp2) | 0);
+        hash[4] = (hash[4] + temp1) | 0;
+        hash.pop();
+      }
+      for (let i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+    }
+    return hash.slice(0, 8).map(v => ((v >>> 0).toString(16)).padStart(8, '0')).join('');
+  }
+  async function sha256Hex(str) {
+    try {
+      if (window.crypto && window.crypto.subtle) {
+        const data = new TextEncoder().encode(str);
+        const hash = await crypto.subtle.digest('SHA-256', data);
+        return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, '0')).join('');
+      }
+    } catch {}
+    return pureJsSha256Hex(unescape(encodeURIComponent(str)));
+  }
+  function makeSalt() {
+    try {
+      if (window.crypto && window.crypto.getRandomValues) {
+        return Array.from(crypto.getRandomValues(new Uint8Array(8))).map(b => b.toString(16).padStart(2, '0')).join('');
+      }
+    } catch {}
+    return Math.random().toString(16).slice(2, 10) + Date.now().toString(16).slice(-8);
+  }
+  let lockCfg = loadJson(LOCK_KEY, null);
+  let lockPinBuf = '';
+  async function initAppLock() {
+    try {
+      if (!lockCfg || !lockCfg.hash || !lockCfg.salt) {
+        const salt = makeSalt();
+        const hash = await sha256Hex(salt + ':3618');
+        lockCfg = { enabled: true, salt, hash };
+        localStorage.setItem(LOCK_KEY, JSON.stringify(lockCfg));
+      }
+      document.getElementById('webLockToggle').checked = !!lockCfg.enabled;
+      if (lockCfg.enabled) showLockOverlay();
+    } catch {
+      // Never leave overlay permanently stuck on unexpected storage error
+      document.getElementById('appLockOverlay').classList.add('hidden');
+    }
+  }
+  function updateLockDots(isErr) {
+    const dots = document.querySelectorAll('#lockDots span');
+    dots.forEach((d, i) => {
+      d.style.background = isErr ? 'var(--danger)' : (i < lockPinBuf.length ? 'var(--primary)' : 'var(--border)');
+    });
+  }
+  function showLockOverlay() {
+    lockPinBuf = '';
+    document.getElementById('lockStatusMsg').textContent = 'Enter 4-digit PIN to continue';
+    document.getElementById('lockStatusMsg').style.color = '';
+    updateLockDots(false);
+    document.getElementById('appLockOverlay').classList.remove('hidden');
+  }
+  document.getElementById('lockKeypad').addEventListener('click', async e => {
+    const b = e.target.closest('button[data-pk]');
+    if (!b) return;
+    const k = b.dataset.pk;
+    if (k === 'DEL') {
+      lockPinBuf = lockPinBuf.slice(0, -1);
+      updateLockDots(false);
+      return;
+    }
+    if (lockPinBuf.length >= 4) return;
+    lockPinBuf += k;
+    updateLockDots(false);
+    if (lockPinBuf.length === 4) {
+      const check = await sha256Hex(lockCfg.salt + ':' + lockPinBuf);
+      if (check === lockCfg.hash) {
+        document.getElementById('appLockOverlay').classList.add('hidden');
+        lockPinBuf = '';
+      } else {
+        document.getElementById('lockStatusMsg').textContent = 'Wrong PIN — try again';
+        document.getElementById('lockStatusMsg').style.color = 'var(--danger)';
+        updateLockDots(true);
+        setTimeout(() => { lockPinBuf = ''; updateLockDots(false); }, 320);
+      }
+    }
+  });
+  document.getElementById('webLockToggle').addEventListener('change', e => {
+    lockCfg.enabled = e.target.checked;
+    localStorage.setItem(LOCK_KEY, JSON.stringify(lockCfg));
+    toast(lockCfg.enabled ? 'App lock enabled.' : 'App lock disabled.');
+  });
+  document.getElementById('webSavePinBtn').addEventListener('click', async () => {
+    const nextPin = document.getElementById('webNewPinInput').value.replace(/\D/g, '').slice(0, 4);
+    if (nextPin.length !== 4) return toast('Enter exactly 4 digits.');
+    const salt = makeSalt();
+    lockCfg.salt = salt;
+    lockCfg.hash = await sha256Hex(salt + ':' + nextPin);
+    localStorage.setItem(LOCK_KEY, JSON.stringify(lockCfg));
+    document.getElementById('webNewPinInput').value = '';
+    toast('PIN updated!');
+  });
+  document.getElementById('webLockNowBtn').addEventListener('click', () => {
+    if (lockCfg.enabled) showLockOverlay();
+    else toast('Enable App Lock first.');
+  });
+
+  // Boot
+  const autoRetryEl = document.getElementById('autoRetryToggle');
+  if (autoRetryEl) autoRetryEl.checked = state.settings.autoRetry !== false;
+  renderLangChips();
+  renderApiHub();
+  syncScheduleInputs();
+  renderPins();
+  renderWebDrop();
+  renderCsvPreview();
+  initAppLock();
+})();
+</script>
+</body>
+</html>
